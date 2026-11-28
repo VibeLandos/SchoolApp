@@ -24,13 +24,19 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -85,7 +91,9 @@ import com.arzabc.school.ui.theme.UiStyle
 import com.arzabc.school.ui.theme.glassSurface
 import com.arzabc.school.update.GitHubUpdate
 import com.arzabc.school.update.RemoteRelease
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -309,9 +317,13 @@ fun SchoolApp(
                         TasksScreen(
                             homework = ui.homework,
                             lessons = ui.lessons,
+                            photos = ui.photos,
                             onToggleHomework = viewModel::toggleHomework,
                             onOpenHomework = ::openHomework,
-                            onAddHomework = { editor = Editor.HomeworkAddChoice(ui.taskDate) },
+                            onAddHomework = {
+                                editor = Editor.HomeworkAddChoice(Dates.todaySchoolDate(ui.schoolDays))
+                            },
+                            onClearCompleted = viewModel::deleteCompletedHomework,
                             onOpenProfile = { go(Routes.Profile) },
                             subjectIcons = ui.subjectIcons,
                             onSetSubjectIcon = viewModel::setSubjectIcon,
@@ -442,36 +454,21 @@ fun SchoolApp(
                     onDismiss = { editor = null },
                 )
             }
-            is Editor.HomeworkAddChoice -> CenteredChoiceDialog(
-                title = stringResource(R.string.add_homework),
-                subtitle = stringResource(
-                    R.string.date_with_weekday,
-                    Dates.weekdayName(current.date),
-                    Dates.formatFull(current.date),
-                ),
+            is Editor.HomeworkAddChoice -> HomeworkAddChoiceDialog(
+                date = current.date,
+                schoolDays = ui.schoolDays,
+                onChangeDate = { editor = Editor.HomeworkAddChoice(it) },
+                onPickFromSchedule = { editor = Editor.HomeworkSubjectPick(current.date) },
+                onTypeCustom = {
+                    editor = Editor.HomeworkSlot(
+                        date = current.date,
+                        period = nextHomeworkPeriod(current.date),
+                        lesson = null,
+                        existing = null,
+                    )
+                },
                 onDismiss = { editor = null },
-            ) {
-                FilledTonalButton(
-                    onClick = { editor = Editor.HomeworkSubjectPick(current.date) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.pick_hw_from_schedule))
-                }
-                Spacer(Modifier.size(8.dp))
-                FilledTonalButton(
-                    onClick = {
-                        editor = Editor.HomeworkSlot(
-                            date = current.date,
-                            period = nextHomeworkPeriod(current.date),
-                            lesson = null,
-                            existing = null,
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.pick_hw_type_name))
-                }
-            }
+            )
             is Editor.HomeworkSubjectPick -> PickTaskSubjectSheet(
                 date = current.date,
                 lessons = ui.lessons.filter {
@@ -509,6 +506,93 @@ fun SchoolApp(
                     onDismiss = { launchUpdate = null },
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeworkAddChoiceDialog(
+    date: LocalDate,
+    schoolDays: Int,
+    onChangeDate: (LocalDate) -> Unit,
+    onPickFromSchedule: () -> Unit,
+    onTypeCustom: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val today = remember { LocalDate.now() }
+    val tomorrow = remember(today, schoolDays) { Dates.shiftSchoolDay(today, 1, schoolDays) }
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    CenteredChoiceDialog(
+        title = stringResource(R.string.add_homework),
+        subtitle = stringResource(
+            R.string.date_with_weekday,
+            Dates.weekdayName(date),
+            Dates.formatFull(date),
+        ),
+        onDismiss = onDismiss,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        ) {
+            FilterChip(
+                selected = date == today,
+                onClick = { onChangeDate(today) },
+                label = { Text(stringResource(R.string.tasks_pick_date_today), maxLines = 1) },
+            )
+            FilterChip(
+                selected = date == tomorrow,
+                onClick = { onChangeDate(tomorrow) },
+                label = { Text(stringResource(R.string.tasks_pick_date_tomorrow), maxLines = 1) },
+            )
+            FilterChip(
+                selected = date != today && date != tomorrow,
+                onClick = { showDatePicker = true },
+                label = { Text(stringResource(R.string.tasks_pick_date_other), maxLines = 1) },
+            )
+        }
+        Spacer(Modifier.size(12.dp))
+        FilledTonalButton(
+            onClick = onPickFromSchedule,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.pick_hw_from_schedule))
+        }
+        Spacer(Modifier.size(8.dp))
+        FilledTonalButton(
+            onClick = onTypeCustom,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.pick_hw_type_name))
+        }
+    }
+
+    if (showDatePicker) {
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val millis = state.selectedDateMillis ?: return@TextButton
+                        onChangeDate(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
+                        showDatePicker = false
+                    },
+                ) {
+                    Text(stringResource(R.string.save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        ) {
+            DatePicker(state = state)
         }
     }
 }

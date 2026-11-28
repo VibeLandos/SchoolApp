@@ -40,6 +40,9 @@ interface HomeworkDao {
     @Query("SELECT * FROM homework WHERE epochDay = :epochDay AND period = :period LIMIT 1")
     suspend fun find(epochDay: Long, period: Int): Homework?
 
+    @Query("SELECT * FROM homework WHERE isDone = 1")
+    suspend fun listDone(): List<Homework>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(homework: Homework): Long
 

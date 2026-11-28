@@ -162,6 +162,10 @@ class SchoolViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch(NonCancellable + Dispatchers.IO) { repository.toggleHomework(homework) }
     }
 
+    fun deleteCompletedHomework() {
+        viewModelScope.launch(NonCancellable + Dispatchers.IO) { repository.deleteCompletedHomework() }
+    }
+
     fun saveGrade(grade: Grade) {
         viewModelScope.launch(NonCancellable + Dispatchers.IO) { repository.saveGrade(grade) }
     }

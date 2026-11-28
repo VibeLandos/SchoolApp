@@ -438,6 +438,7 @@ fun Md3TopHeader(
     onAvatarClick: () -> Unit,
     modifier: Modifier = Modifier,
     avatarText: String = "А",
+    extraActions: @Composable RowScope.() -> Unit = {},
 ) {
     val glass = isGlassStyle()
     val tokens = LocalGlassTokens.current
@@ -465,21 +466,27 @@ fun Md3TopHeader(
                 color = if (glass) tokens.text else scheme.onSurface,
             )
         }
-        Box(
-            modifier = Modifier
-                .size(52.dp)
-                .clip(BlobShape)
-                .background(if (glass) tokens.subtle else scheme.tertiaryContainer)
-                .then(if (glass) Modifier.border(1.dp, tokens.border, BlobShape) else Modifier)
-                .clickable(onClick = onAvatarClick),
-            contentAlignment = Alignment.Center,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = avatarText,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (glass) tokens.text else scheme.onTertiaryContainer,
-            )
+            extraActions()
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(BlobShape)
+                    .background(if (glass) tokens.subtle else scheme.tertiaryContainer)
+                    .then(if (glass) Modifier.border(1.dp, tokens.border, BlobShape) else Modifier)
+                    .clickable(onClick = onAvatarClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = avatarText,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (glass) tokens.text else scheme.onTertiaryContainer,
+                )
+            }
         }
     }
 }

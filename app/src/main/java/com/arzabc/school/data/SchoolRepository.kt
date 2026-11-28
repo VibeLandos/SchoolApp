@@ -88,6 +88,10 @@ class SchoolRepository(
         homeworkDao.update(homework.copy(isDone = !homework.isDone))
     }
 
+    suspend fun deleteCompletedHomework() {
+        homeworkDao.listDone().forEach { deleteHomework(it) }
+    }
+
     private suspend fun replacePhotos(
         homeworkId: Long,
         keepFileNames: List<String>,
