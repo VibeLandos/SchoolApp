@@ -70,6 +70,7 @@ import com.arzabc.school.ui.components.Md3LessonCard
 import com.arzabc.school.ui.components.Md3TopHeader
 import com.arzabc.school.ui.components.SubjectIconPickerSheet
 import com.arzabc.school.data.SubjectIcon
+import com.arzabc.school.ui.FeatureFlags
 import androidx.compose.ui.res.painterResource
 import java.time.LocalDate
 import java.time.LocalTime
@@ -261,31 +262,33 @@ fun DiaryScreen(
         )
     }
 
-    // Quick grade picker dialog
-    activeGradePickerLesson?.let { (lesson, date, existingGrade) ->
-        QuickGradePickerDialog(
-            subject = lesson.subject,
-            existingGrade = existingGrade,
-            onDismiss = { activeGradePickerLesson = null },
-            onSelectGrade = { value ->
-                activeGradePickerLesson = null
-                onSaveGrade(
-                    Grade(
-                        id = existingGrade?.id ?: 0,
-                        subject = lesson.subject,
-                        value = value,
-                        epochDay = date.toEpochDay(),
-                        comment = "",
-                    ),
-                )
-            },
-            onDeleteGrade = {
-                activeGradePickerLesson = null
-                if (existingGrade != null) {
-                    onDeleteGrade(existingGrade)
-                }
-            },
-        )
+    // Quick grade picker dialog (kept in code, hidden from UI when GRADES_UI_ENABLED is false)
+    if (FeatureFlags.GRADES_UI_ENABLED) {
+        activeGradePickerLesson?.let { (lesson, date, existingGrade) ->
+            QuickGradePickerDialog(
+                subject = lesson.subject,
+                existingGrade = existingGrade,
+                onDismiss = { activeGradePickerLesson = null },
+                onSelectGrade = { value ->
+                    activeGradePickerLesson = null
+                    onSaveGrade(
+                        Grade(
+                            id = existingGrade?.id ?: 0,
+                            subject = lesson.subject,
+                            value = value,
+                            epochDay = date.toEpochDay(),
+                            comment = "",
+                        ),
+                    )
+                },
+                onDeleteGrade = {
+                    activeGradePickerLesson = null
+                    if (existingGrade != null) {
+                        onDeleteGrade(existingGrade)
+                    }
+                },
+            )
+        }
     }
 
     // Subject icon picker bottom sheet
@@ -482,8 +485,12 @@ private fun DiaryDayPage(
                     lesson.room.isNotBlank() -> "Кабинет ${lesson.room}"
                     else -> ""
                 }
-                val gradeForLesson = grades.firstOrNull {
-                    it.subject.equals(lesson.subject, ignoreCase = true) && it.epochDay == date.toEpochDay()
+                val gradeForLesson = if (FeatureFlags.GRADES_UI_ENABLED) {
+                    grades.firstOrNull {
+                        it.subject.equals(lesson.subject, ignoreCase = true) && it.epochDay == date.toEpochDay()
+                    }
+                } else {
+                    null
                 }
                 val subjectIcon = remember(lesson.subject, subjectIcons) {
                     SubjectIcon.resolve(lesson.subject, subjectIcons)
@@ -555,20 +562,22 @@ private fun LessonActionDialog(
                 )
             }
 
-            Spacer(Modifier.height(10.dp))
+            if (FeatureFlags.GRADES_UI_ENABLED) {
+                Spacer(Modifier.height(10.dp))
 
-            // 2. Grade button
-            FilledTonalButton(
-                onClick = onPickGrade,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-            ) {
-                Icon(Icons.Filled.Grade, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = if (existingGrade != null) "Оценка: ${existingGrade.value} (изменить)" else "Поставить оценку",
-                    fontSize = 16.sp,
-                )
+                // 2. Grade button
+                FilledTonalButton(
+                    onClick = onPickGrade,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Icon(Icons.Filled.Grade, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = if (existingGrade != null) "Оценка: ${existingGrade.value} (изменить)" else "Поставить оценку",
+                        fontSize = 16.sp,
+                    )
+                }
             }
 
             Spacer(Modifier.height(10.dp))

@@ -352,16 +352,18 @@ fun SchoolApp(
                             onSetSubjectIcon = viewModel::setSubjectIcon,
                         )
                     }
-                    composable(Routes.Grades) {
-                        GradesScreen(
-                            grades = ui.grades,
-                            lessons = ui.lessons,
-                            onSaveGrade = viewModel::saveGrade,
-                            onDeleteGrade = viewModel::deleteGrade,
-                            onOpenProfile = { go(Routes.Profile) },
-                            subjectIcons = ui.subjectIcons,
-                            onSetSubjectIcon = viewModel::setSubjectIcon,
-                        )
+                    if (FeatureFlags.GRADES_UI_ENABLED) {
+                        composable(Routes.Grades) {
+                            GradesScreen(
+                                grades = ui.grades,
+                                lessons = ui.lessons,
+                                onSaveGrade = viewModel::saveGrade,
+                                onDeleteGrade = viewModel::deleteGrade,
+                                onOpenProfile = { go(Routes.Profile) },
+                                subjectIcons = ui.subjectIcons,
+                                onSetSubjectIcon = viewModel::setSubjectIcon,
+                            )
+                        }
                     }
                     composable(Routes.Profile) {
                         ProfileScreen(
@@ -573,12 +575,14 @@ private fun MaterialNavBar(
             },
             label = { Text(stringResource(R.string.nav_tasks)) },
         )
-        NavigationBarItem(
-            selected = route == Routes.Grades,
-            onClick = onGrades,
-            icon = { Icon(Icons.Outlined.Star, contentDescription = null) },
-            label = { Text(stringResource(R.string.nav_grades)) },
-        )
+        if (FeatureFlags.GRADES_UI_ENABLED) {
+            NavigationBarItem(
+                selected = route == Routes.Grades,
+                onClick = onGrades,
+                icon = { Icon(Icons.Outlined.Star, contentDescription = null) },
+                label = { Text(stringResource(R.string.nav_grades)) },
+            )
+        }
         NavigationBarItem(
             selected = route == Routes.Profile,
             onClick = onProfile,
@@ -613,7 +617,9 @@ private fun GlassTabBar(
             onTasks,
             badge = openTasks,
         )
-        GlassTab(Icons.Outlined.Star, stringResource(R.string.nav_grades), route == Routes.Grades, onGrades)
+        if (FeatureFlags.GRADES_UI_ENABLED) {
+            GlassTab(Icons.Outlined.Star, stringResource(R.string.nav_grades), route == Routes.Grades, onGrades)
+        }
         GlassTab(Icons.Outlined.Person, stringResource(R.string.nav_profile), route == Routes.Profile, onProfile)
     }
 }
