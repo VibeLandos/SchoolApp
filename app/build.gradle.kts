@@ -14,8 +14,8 @@ android {
         applicationId = "com.arzabc.school"
         minSdk = 24
         targetSdk = 34
-        versionCode = 13
-        versionName = "2.5"
+        versionCode = 14
+        versionName = "2.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
