@@ -33,10 +33,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.arzabc.school.R
 import com.arzabc.school.data.SubjectIcon
 import com.arzabc.school.ui.theme.LocalGlassTokens
 
@@ -69,7 +71,7 @@ fun SubjectIconBadge(
     ) {
         Icon(
             painter = painterResource(id = icon.iconRes),
-            contentDescription = icon.title,
+            contentDescription = stringResource(icon.titleRes),
             modifier = Modifier.size(iconSize),
             tint = contentColor,
         )
@@ -112,7 +114,7 @@ fun SubjectIconPickerSheet(
                 .padding(bottom = 32.dp)
         ) {
             Text(
-                text = "Значок предмета",
+                text = stringResource(R.string.diary_icon_action),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -153,7 +155,7 @@ fun SubjectIconPickerSheet(
                             ) {
                                 Icon(
                                     painter = painterResource(id = icon.iconRes),
-                                    contentDescription = icon.title,
+                                    contentDescription = stringResource(icon.titleRes),
                                     modifier = Modifier.size(30.dp),
                                     tint = if (isSelected) MaterialTheme.colorScheme.onPrimary
                                     else MaterialTheme.colorScheme.primary,
@@ -176,7 +178,7 @@ fun SubjectIconPickerSheet(
                     modifier = Modifier.height(48.dp),
                 ) {
                     Text(
-                        text = "Отмена",
+                        text = stringResource(R.string.cancel),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.primary,
@@ -195,7 +197,7 @@ fun SubjectIconPickerSheet(
                     )
                 ) {
                     Text(
-                        text = "Готово",
+                        text = stringResource(R.string.done_btn),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium,
                     )

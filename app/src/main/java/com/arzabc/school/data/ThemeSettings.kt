@@ -92,6 +92,26 @@ class ThemeSettings(context: Context) {
         _subjectIcons.value = updated
     }
 
+    fun replaceSubjectIcons(icons: Map<String, String>, sync: Boolean = true) {
+        val editor = prefs.edit()
+        for (key in prefs.all.keys) {
+            if (key.startsWith(KEY_SUBJECT_ICON_PREFIX)) {
+                editor.remove(key)
+            }
+        }
+        val clean = linkedMapOf<String, String>()
+        icons.forEach { (rawSubj, rawKey) ->
+            val subj = rawSubj.trim()
+            val iconKey = rawKey.trim()
+            if (subj.isNotEmpty() && iconKey.isNotEmpty()) {
+                clean[subj] = iconKey
+                editor.putString(KEY_SUBJECT_ICON_PREFIX + subj, iconKey)
+            }
+        }
+        editor.save(sync)
+        _subjectIcons.value = clean
+    }
+
     private fun write(next: Appearance) {
         prefs.edit()
             .putString(KEY_STYLE, next.style.prefValue)

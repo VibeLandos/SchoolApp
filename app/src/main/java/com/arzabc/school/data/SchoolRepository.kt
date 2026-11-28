@@ -92,6 +92,16 @@ class SchoolRepository(
         homeworkDao.listDone().forEach { deleteHomework(it) }
     }
 
+    suspend fun replaceAllData(lessons: List<Lesson>, homework: List<Homework>) {
+        db.withTransaction {
+            photoDao.listAll().forEach { photoStore.delete(it.fileName) }
+            lessonDao.deleteAll()
+            homeworkDao.deleteAll()
+            lessons.forEach { lessonDao.upsert(it.copy(id = 0)) }
+            homework.forEach { homeworkDao.upsert(it.copy(id = 0)) }
+        }
+    }
+
     private suspend fun replacePhotos(
         homeworkId: Long,
         keepFileNames: List<String>,

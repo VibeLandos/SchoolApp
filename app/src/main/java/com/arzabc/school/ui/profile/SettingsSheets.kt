@@ -196,7 +196,7 @@ fun ThemeSelectionSheet(
                 .padding(bottom = 32.dp),
         ) {
             Text(
-                text = "Тема оформления",
+                text = stringResource(R.string.profile_theme_title),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -204,8 +204,8 @@ fun ThemeSelectionSheet(
             Spacer(Modifier.height(16.dp))
 
             Md3SelectionOption(
-                title = "Светлая",
-                subtitle = "Светлое оформление интерфейса",
+                title = stringResource(R.string.theme_light),
+                subtitle = stringResource(R.string.profile_theme_light_desc),
                 selected = current == ThemeBrightness.Light,
                 onSelect = {
                     onSelect(ThemeBrightness.Light)
@@ -222,8 +222,8 @@ fun ThemeSelectionSheet(
             )
             Spacer(Modifier.height(6.dp))
             Md3SelectionOption(
-                title = "Тёмная",
-                subtitle = "Тёмное оформление для экономии батареи и комфорта глаз",
+                title = stringResource(R.string.theme_dark),
+                subtitle = stringResource(R.string.profile_theme_dark_desc),
                 selected = current == ThemeBrightness.Dark,
                 onSelect = {
                     onSelect(ThemeBrightness.Dark)
@@ -240,8 +240,8 @@ fun ThemeSelectionSheet(
             )
             Spacer(Modifier.height(6.dp))
             Md3SelectionOption(
-                title = "Как в системе",
-                subtitle = "Переключается вслед за системой Android",
+                title = stringResource(R.string.theme_follow_system),
+                subtitle = stringResource(R.string.profile_theme_system_desc),
                 selected = current == ThemeBrightness.System,
                 onSelect = {
                     onSelect(ThemeBrightness.System)
@@ -278,33 +278,33 @@ fun ColorSeedSelectionSheet(
     val options = listOf(
         ColorSeedItem(
             seed = ColorSeed.Wallpaper,
-            title = "Цвета обоев",
-            subtitle = "Палитра Material You из обоев устройства",
+            title = stringResource(R.string.profile_seed_wallpaper_full),
+            subtitle = stringResource(R.string.profile_seed_wallpaper_desc),
             color = Color(0xFF5B7CFA),
             isDynamic = true,
         ),
         ColorSeedItem(
             seed = ColorSeed.Purple,
-            title = "Фиолетовая",
-            subtitle = "Классический MD3",
+            title = stringResource(R.string.profile_seed_purple_full),
+            subtitle = stringResource(R.string.profile_seed_purple_desc),
             color = Color(0xFF6750A4),
         ),
         ColorSeedItem(
             seed = ColorSeed.Indigo,
-            title = "Индиго",
-            subtitle = "Глубокий синий оттенок",
+            title = stringResource(R.string.seed_indigo),
+            subtitle = stringResource(R.string.profile_seed_indigo_desc),
             color = Color(0xFF0061A4),
         ),
         ColorSeedItem(
             seed = ColorSeed.Teal,
-            title = "Морская волна",
-            subtitle = "Бирюзовый оттенок",
+            title = stringResource(R.string.seed_teal),
+            subtitle = stringResource(R.string.profile_seed_teal_desc),
             color = Color(0xFF006A60),
         ),
         ColorSeedItem(
             seed = ColorSeed.Coral,
-            title = "Коралловая",
-            subtitle = "Тёплый кораллово-оранжевый оттенок",
+            title = stringResource(R.string.seed_coral),
+            subtitle = stringResource(R.string.profile_seed_coral_desc),
             color = Color(0xFF9C4235),
         ),
     )
@@ -322,14 +322,14 @@ fun ColorSeedSelectionSheet(
                 .padding(bottom = 32.dp),
         ) {
             Text(
-                text = "Цветовая гамма",
+                text = stringResource(R.string.profile_seed_title),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Выберите акцентный цвет интерфейса",
+                text = stringResource(R.string.profile_seed_subtitle),
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -389,7 +389,7 @@ fun SchoolDaysSelectionSheet(
                 .padding(bottom = 32.dp),
         ) {
             Text(
-                text = "Учебная неделя",
+                text = stringResource(R.string.menu_week),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -397,8 +397,8 @@ fun SchoolDaysSelectionSheet(
             Spacer(Modifier.height(16.dp))
 
             Md3SelectionOption(
-                title = "5 дней",
-                subtitle = "С понедельника по пятницу, суббота выходной",
+                title = stringResource(R.string.profile_week_5_title),
+                subtitle = stringResource(R.string.profile_week_5_desc),
                 selected = current == 5,
                 onSelect = {
                     onSelect(5)
@@ -415,8 +415,8 @@ fun SchoolDaysSelectionSheet(
             )
             Spacer(Modifier.height(6.dp))
             Md3SelectionOption(
-                title = "6 дней",
-                subtitle = "С понедельника по субботу",
+                title = stringResource(R.string.profile_week_6_title),
+                subtitle = stringResource(R.string.profile_week_6_desc),
                 selected = current == 6,
                 onSelect = {
                     onSelect(6)
@@ -455,7 +455,7 @@ fun LanguageSelectionSheet(
                 .padding(bottom = 32.dp),
         ) {
             Text(
-                text = "Язык интерфейса",
+                text = stringResource(R.string.profile_language_title),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -463,8 +463,8 @@ fun LanguageSelectionSheet(
             Spacer(Modifier.height(16.dp))
 
             Md3SelectionOption(
-                title = "Русский",
-                subtitle = "Русский язык",
+                title = stringResource(R.string.language_russian),
+                subtitle = stringResource(R.string.profile_language_ru_desc),
                 selected = current == AppLanguage.Russian,
                 onSelect = {
                     onSelect(AppLanguage.Russian)
@@ -481,8 +481,8 @@ fun LanguageSelectionSheet(
             )
             Spacer(Modifier.height(6.dp))
             Md3SelectionOption(
-                title = "English",
-                subtitle = "English interface",
+                title = stringResource(R.string.language_english),
+                subtitle = stringResource(R.string.profile_language_en_desc),
                 selected = current == AppLanguage.English,
                 onSelect = {
                     onSelect(AppLanguage.English)

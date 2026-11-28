@@ -5,11 +5,13 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.arzabc.school.SchoolApplication
+import com.arzabc.school.data.BackupPayload
 import com.arzabc.school.data.Dates
 import com.arzabc.school.data.Grade
 import com.arzabc.school.data.Homework
 import com.arzabc.school.data.HomeworkPhoto
 import com.arzabc.school.data.Lesson
+import com.arzabc.school.data.ScheduleBackup
 import com.arzabc.school.data.SchedulePayload
 import com.arzabc.school.data.ScheduleText
 import com.arzabc.school.data.SchoolYear
@@ -252,5 +254,33 @@ class SchoolViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
         return true
+    }
+
+    fun exportBackupJson(): String {
+        val state = uiState.value
+        return ScheduleBackup.encode(
+            BackupPayload(
+                schoolDays = state.schoolDays,
+                schoolYear = state.schoolYear,
+                weekBells = state.weekBells,
+                subjectIcons = state.subjectIcons,
+                lessons = state.lessons,
+                homework = state.homework,
+            ),
+        )
+    }
+
+    fun parseBackupJson(raw: String): BackupPayload? = ScheduleBackup.decode(raw)
+
+    fun restoreBackup(payload: BackupPayload) {
+        settings.setSchoolDays(payload.schoolDays, sync = true)
+        settings.setSchoolYear(payload.schoolYear)
+        settings.setWeekBells(payload.weekBells, sync = true)
+        settings.replaceSubjectIcons(payload.subjectIcons, sync = true)
+        selectedDate.value = Dates.clampToSchoolWeek(selectedDate.value, payload.schoolDays)
+        taskDate.value = Dates.clampToSchoolWeek(taskDate.value, payload.schoolDays)
+        viewModelScope.launch(NonCancellable + Dispatchers.IO) {
+            repository.replaceAllData(payload.lessons, payload.homework)
+        }
     }
 }

@@ -437,7 +437,7 @@ fun Md3TopHeader(
     title: String,
     onAvatarClick: () -> Unit,
     modifier: Modifier = Modifier,
-    avatarText: String = "А",
+    avatarText: String = stringResource(R.string.app_avatar_letter),
     extraActions: @Composable RowScope.() -> Unit = {},
 ) {
     val glass = isGlassStyle()

@@ -1,25 +1,27 @@
 package com.arzabc.school.data
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import com.arzabc.school.R
 
 enum class SubjectIcon(
     val key: String,
     val title: String,
     @DrawableRes val iconRes: Int,
+    @StringRes val titleRes: Int,
 ) {
-    ABACUS("abacus", "Математика / Алгебра", R.drawable.ic_subject_abacus),
-    ATOM("atom", "Физика", R.drawable.ic_subject_atom),
-    COMPUTER("computer", "Информатика", R.drawable.ic_subject_computer),
-    BOOK("book", "Русский язык / Литература", R.drawable.ic_subject_book),
-    GLOBE("globe", "География / История", R.drawable.ic_subject_globe),
-    LANGUAGE("language", "Иностранные языки", R.drawable.ic_subject_language),
-    FLASK("flask", "Химия / Биология", R.drawable.ic_subject_flask),
-    BALL("ball", "Физкультура", R.drawable.ic_subject_ball),
-    PEN("pen", "Письмо / Черчение", R.drawable.ic_subject_pen),
-    PALETTE("palette", "ИЗО / Рисование", R.drawable.ic_subject_palette),
-    MUSIC("music", "Музыка", R.drawable.ic_subject_music),
-    DIARY("diary", "Общее / Дневник", R.drawable.ic_subject_diary);
+    ABACUS("abacus", "Математика / Алгебра", R.drawable.ic_subject_abacus, R.string.icon_abacus),
+    ATOM("atom", "Физика", R.drawable.ic_subject_atom, R.string.icon_atom),
+    COMPUTER("computer", "Информатика", R.drawable.ic_subject_computer, R.string.icon_computer),
+    BOOK("book", "Русский язык / Литература", R.drawable.ic_subject_book, R.string.icon_book),
+    GLOBE("globe", "География / История", R.drawable.ic_subject_globe, R.string.icon_globe),
+    LANGUAGE("language", "Иностранные языки", R.drawable.ic_subject_language, R.string.icon_language),
+    FLASK("flask", "Химия / Биология", R.drawable.ic_subject_flask, R.string.icon_flask),
+    BALL("ball", "Физкультура", R.drawable.ic_subject_ball, R.string.icon_ball),
+    PEN("pen", "Письмо / Черчение", R.drawable.ic_subject_pen, R.string.icon_pen),
+    PALETTE("palette", "ИЗО / Рисование", R.drawable.ic_subject_palette, R.string.icon_palette),
+    MUSIC("music", "Музыка", R.drawable.ic_subject_music, R.string.icon_music),
+    DIARY("diary", "Общее / Дневник", R.drawable.ic_subject_diary, R.string.icon_diary);
 
     companion object {
         fun fromKey(key: String?): SubjectIcon {

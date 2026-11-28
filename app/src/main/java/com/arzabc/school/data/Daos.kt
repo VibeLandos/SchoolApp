@@ -51,12 +51,18 @@ interface HomeworkDao {
 
     @Delete
     suspend fun delete(homework: Homework)
+
+    @Query("DELETE FROM homework")
+    suspend fun deleteAll()
 }
 
 @Dao
 interface HomeworkPhotoDao {
     @Query("SELECT * FROM homework_photos ORDER BY homeworkId, sortOrder, id")
     fun observeAll(): Flow<List<HomeworkPhoto>>
+
+    @Query("SELECT * FROM homework_photos")
+    suspend fun listAll(): List<HomeworkPhoto>
 
     @Query("SELECT * FROM homework_photos WHERE homeworkId = :homeworkId ORDER BY sortOrder, id")
     suspend fun forHomework(homeworkId: Long): List<HomeworkPhoto>

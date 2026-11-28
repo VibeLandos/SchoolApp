@@ -371,6 +371,9 @@ fun SchoolApp(
                                 context.startActivity(Intent.createChooser(send, shareWeekTitle))
                             },
                             onImportSchedule = { editor = Editor.Import },
+                            onExportBackupJson = viewModel::exportBackupJson,
+                            onParseBackupJson = viewModel::parseBackupJson,
+                            onRestoreBackup = viewModel::restoreBackup,
                             onCheckUpdate = { editor = Editor.Update },
                         )
                     }
