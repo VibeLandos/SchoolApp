@@ -3,7 +3,6 @@
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,12 +15,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
@@ -29,7 +25,6 @@ import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -243,9 +238,7 @@ fun SchoolApp(
                 NavHost(
                     navController = navController,
                     startDestination = Routes.Diary,
-                    modifier = Modifier
-                        .padding(padding)
-                        .then(if (glass) Modifier.padding(bottom = 96.dp) else Modifier),
+                    modifier = Modifier.padding(padding),
                 ) {
                     composable(Routes.Diary) {
                         DiaryScreen(
@@ -659,33 +652,6 @@ private fun GlassTab(
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun GlassAddPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val tokens = LocalGlassTokens.current
-    Row(
-        modifier
-            .glassSurface(tokens, 22.dp)
-            .clickable(onClick = onClick)
-            .padding(start = 12.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(24.dp)
-                .background(tokens.accent, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-        }
-        Text(
-            text = label,
-            color = tokens.text,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 8.dp),
         )
     }
 }

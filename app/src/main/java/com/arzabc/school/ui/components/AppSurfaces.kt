@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -435,6 +436,9 @@ fun Md3TopHeader(
     modifier: Modifier = Modifier,
     avatarText: String = "А",
 ) {
+    val glass = isGlassStyle()
+    val tokens = LocalGlassTokens.current
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -447,7 +451,7 @@ fun Md3TopHeader(
             Text(
                 text = subtitle,
                 fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (glass) tokens.textSecondary else scheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -455,14 +459,15 @@ fun Md3TopHeader(
                 fontSize = 40.sp,
                 lineHeight = 48.sp,
                 fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = if (glass) tokens.text else scheme.onSurface,
             )
         }
         Box(
             modifier = Modifier
                 .size(52.dp)
                 .clip(BlobShape)
-                .background(MaterialTheme.colorScheme.tertiaryContainer)
+                .background(if (glass) tokens.subtle else scheme.tertiaryContainer)
+                .then(if (glass) Modifier.border(1.dp, tokens.border, BlobShape) else Modifier)
                 .clickable(onClick = onAvatarClick),
             contentAlignment = Alignment.Center,
         ) {
@@ -470,7 +475,7 @@ fun Md3TopHeader(
                 text = avatarText,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                color = if (glass) tokens.text else scheme.onTertiaryContainer,
             )
         }
     }
@@ -481,12 +486,24 @@ fun HeroBannerCard(
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
-    Box(
-        modifier = modifier
+    val glass = isGlassStyle()
+    val tokens = LocalGlassTokens.current
+    val scheme = MaterialTheme.colorScheme
+    val cardMod = if (glass) {
+        modifier.fillMaxWidth().glassSurface(tokens, 32.dp)
+    } else {
+        modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(32.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .background(scheme.primaryContainer)
+    }
+    val textColor = if (glass) tokens.text else scheme.onPrimaryContainer
+    val subColor = if (glass) tokens.textSecondary else scheme.onPrimaryContainer
+    Box(
+        modifier = cardMod
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
         Column {
@@ -494,15 +511,46 @@ fun HeroBannerCard(
                 text = title,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = textColor,
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = subtitle,
                 fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = subColor,
             )
         }
+    }
+}
+
+@Composable
+fun GlassAddPill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalGlassTokens.current
+    Row(
+        modifier
+            .glassSurface(tokens, 22.dp)
+            .clickable(onClick = onClick)
+            .padding(start = 12.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(24.dp)
+                .background(tokens.accent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+        }
+        Text(
+            text = label,
+            color = tokens.text,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 8.dp),
+        )
     }
 }
 
@@ -540,11 +588,19 @@ fun Md3LessonCard(
     icon: SubjectIcon = SubjectIcon.defaultFor(subject),
     onIconClick: (() -> Unit)? = null,
 ) {
-    Row(
-        modifier = modifier
+    val glass = isGlassStyle()
+    val tokens = LocalGlassTokens.current
+    val scheme = MaterialTheme.colorScheme
+    val cardMod = if (glass) {
+        modifier.fillMaxWidth().glassSurface(tokens, 28.dp)
+    } else {
+        modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(scheme.surfaceContainer)
+    }
+    Row(
+        modifier = cardMod
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -553,7 +609,7 @@ fun Md3LessonCard(
         Text(
             text = time,
             fontSize = 16.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (glass) tokens.textSecondary else scheme.onSurfaceVariant,
             modifier = Modifier.width(52.dp),
         )
         SubjectIconBadge(
@@ -571,7 +627,7 @@ fun Md3LessonCard(
                 text = subject,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = if (glass) tokens.text else scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -580,7 +636,7 @@ fun Md3LessonCard(
                 Text(
                     text = homeworkOrRoom,
                     fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (glass) tokens.textSecondary else scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

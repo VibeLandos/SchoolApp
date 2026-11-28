@@ -88,6 +88,10 @@
     <string name="now_hours_minutes">%1$d h %2$d min</string>
     <string name="theme_material">Material You</string>
     <string name="theme_glass">iOS glass</string>
+    <string name="theme_material_desc">Tactile cards and palettes in Material Design 3</string>
+    <string name="theme_glass_desc">Frosted translucent cards over a vibrant wallpaper</string>
+    <string name="profile_style_title">Interface style</string>
+    <string name="profile_seed_glass_note">Picking a color switches back to Material You</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_follow_system">Match system</string>

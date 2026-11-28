@@ -37,18 +37,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.arzabc.school.R
 import com.arzabc.school.data.Dates
 import com.arzabc.school.data.Homework
 import com.arzabc.school.data.Lesson
 import com.arzabc.school.data.SubjectIcon
+import com.arzabc.school.ui.components.GlassAddPill
 import com.arzabc.school.ui.components.Md3TopHeader
 import com.arzabc.school.ui.components.SubjectIconBadge
 import com.arzabc.school.ui.components.SubjectIconPickerSheet
+import com.arzabc.school.ui.components.isGlassStyle
+import com.arzabc.school.ui.theme.LocalGlassTokens
+import com.arzabc.school.ui.theme.glassSurface
 import java.time.LocalDate
 
 enum class TasksFilter {
@@ -84,11 +90,14 @@ fun TasksScreen(
     val totalCount = homework.size
     val doneCount = remember(homework) { homework.count { it.isDone } }
     val remainingCount = totalCount - doneCount
+    val glass = isGlassStyle()
+    val tokens = LocalGlassTokens.current
+    val scheme = MaterialTheme.colorScheme
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(if (glass) Color.Transparent else scheme.background),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Md3TopHeader(
@@ -98,6 +107,24 @@ fun TasksScreen(
             )
 
             // Filter Chips
+            val chipSelectedBg = when {
+                glass && tokens.darkChrome -> Color.White.copy(alpha = 0.22f)
+                glass -> Color.White.copy(alpha = 0.92f)
+                else -> scheme.secondaryContainer
+            }
+            val chipSelectedFg = when {
+                glass && tokens.darkChrome -> Color.White
+                glass -> Color(0xFF111111)
+                else -> scheme.onSecondaryContainer
+            }
+            val chipUnselectedBg = if (glass) tokens.subtle else Color.Transparent
+            val chipUnselectedFg = if (glass) tokens.textSecondary else scheme.onSurfaceVariant
+            val chipColors = FilterChipDefaults.filterChipColors(
+                containerColor = chipUnselectedBg,
+                labelColor = chipUnselectedFg,
+                selectedContainerColor = chipSelectedBg,
+                selectedLabelColor = chipSelectedFg,
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -109,54 +136,54 @@ fun TasksScreen(
                     onClick = { filter = TasksFilter.All },
                     label = { Text("Все", fontSize = 15.sp, fontWeight = if (filter == TasksFilter.All) FontWeight.Medium else FontWeight.Normal) },
                     shape = RoundedCornerShape(12.dp),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    ),
+                    colors = chipColors,
                 )
                 FilterChip(
                     selected = filter == TasksFilter.Today,
                     onClick = { filter = TasksFilter.Today },
                     label = { Text("Сегодня", fontSize = 15.sp) },
                     shape = RoundedCornerShape(12.dp),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    ),
+                    colors = chipColors,
                 )
                 FilterChip(
                     selected = filter == TasksFilter.Overdue,
                     onClick = { filter = TasksFilter.Overdue },
                     label = { Text("Просрочено", fontSize = 15.sp) },
                     shape = RoundedCornerShape(12.dp),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    ),
+                    colors = chipColors,
                 )
             }
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 8.dp,
+                    bottom = if (glass) 156.dp else 96.dp,
+                ),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 // Progress Card
                 item {
                     val progress = if (totalCount > 0) doneCount.toFloat() / totalCount else 0f
-                    Box(
-                        modifier = Modifier
+                    val progressMod = if (glass) {
+                        Modifier.fillMaxWidth().glassSurface(tokens, 32.dp)
+                    } else {
+                        Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(32.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer)
-                            .padding(horizontal = 24.dp, vertical = 20.dp),
+                            .background(scheme.primaryContainer)
+                    }
+                    Box(
+                        modifier = progressMod.padding(horizontal = 24.dp, vertical = 20.dp),
                     ) {
                         Column {
                             Text(
                                 text = "Выполнено $doneCount из $totalCount",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                color = if (glass) tokens.text else scheme.onPrimaryContainer,
                             )
                             Spacer(Modifier.height(14.dp))
                             Box(
@@ -164,14 +191,14 @@ fun TasksScreen(
                                     .fillMaxWidth()
                                     .height(8.dp)
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                    .background(if (glass) tokens.subtle else scheme.surfaceContainerHigh),
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(progress.coerceIn(0f, 1f))
                                         .height(8.dp)
                                         .clip(RoundedCornerShape(4.dp))
-                                        .background(MaterialTheme.colorScheme.primary),
+                                        .background(if (glass) tokens.accent else scheme.primary),
                                 )
                             }
                         }
@@ -195,7 +222,7 @@ fun TasksScreen(
                                 },
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = if (glass) tokens.text else scheme.onSurface,
                             )
                         }
                     }
@@ -212,27 +239,33 @@ fun TasksScreen(
                         val subjectName = item.subject.ifBlank {
                             lessons.firstOrNull { it.period == item.period }?.subject ?: "Урок ${item.period}"
                         }
-
-                        Row(
-                            modifier = Modifier
+                        val taskCardMod = if (glass) {
+                            Modifier.fillMaxWidth().glassSurface(tokens, 28.dp)
+                        } else {
+                            Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(28.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .background(scheme.surfaceContainer)
+                        }
+
+                        Row(
+                            modifier = taskCardMod
                                 .clickable { onOpenHomework(item) }
                                 .padding(horizontal = 18.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             // Circular Checkbox
+                            val activeAccent = if (glass) tokens.accent else scheme.primary
                             Box(
                                 modifier = Modifier
                                     .size(28.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        if (item.isDone) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                        if (item.isDone) activeAccent else Color.Transparent,
                                     )
                                     .border(
                                         width = if (item.isDone) 0.dp else 2.dp,
-                                        color = if (item.isDone) Color.Transparent else MaterialTheme.colorScheme.outline,
+                                        color = if (item.isDone) Color.Transparent else if (glass) tokens.border else scheme.outline,
                                         shape = CircleShape,
                                     )
                                     .clickable { onToggleHomework(item) },
@@ -242,7 +275,7 @@ fun TasksScreen(
                                     Icon(
                                         imageVector = Icons.Filled.Check,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        tint = if (glass) Color.White else scheme.onPrimary,
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
@@ -267,9 +300,9 @@ fun TasksScreen(
                                     fontWeight = FontWeight.Medium,
                                     textDecoration = if (item.isDone) TextDecoration.LineThrough else TextDecoration.None,
                                     color = if (item.isDone) {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                        if (glass) tokens.textSecondary else scheme.onSurfaceVariant
                                     } else {
-                                        MaterialTheme.colorScheme.onSurface
+                                        if (glass) tokens.text else scheme.onSurface
                                     },
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
@@ -278,7 +311,13 @@ fun TasksScreen(
                                 Text(
                                     text = "$subjectName · $dateLabel",
                                     fontSize = 15.sp,
-                                    color = if (isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (isOverdue) {
+                                        scheme.error
+                                    } else if (glass) {
+                                        tokens.textSecondary
+                                    } else {
+                                        scheme.onSurfaceVariant
+                                    },
                                 )
                             }
                         }
@@ -288,17 +327,27 @@ fun TasksScreen(
         }
 
         // Extended Floating Action Button
-        ExtendedFloatingActionButton(
-            onClick = onAddHomework,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 16.dp),
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            shape = RoundedCornerShape(16.dp),
-            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            text = { Text("Добавить", fontSize = 16.sp, fontWeight = FontWeight.Medium) },
-        )
+        if (glass) {
+            GlassAddPill(
+                label = stringResource(R.string.add_homework),
+                onClick = onAddHomework,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 92.dp),
+            )
+        } else {
+            ExtendedFloatingActionButton(
+                onClick = onAddHomework,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 16.dp),
+                containerColor = scheme.primaryContainer,
+                contentColor = scheme.onPrimaryContainer,
+                shape = RoundedCornerShape(16.dp),
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("Добавить", fontSize = 16.sp, fontWeight = FontWeight.Medium) },
+            )
+        }
     }
 
     iconPickerSubject?.let { subj ->

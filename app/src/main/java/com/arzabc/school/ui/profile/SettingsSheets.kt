@@ -16,8 +16,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.SettingsBrightness
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,12 +33,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.arzabc.school.R
 import com.arzabc.school.data.AppLanguage
 import com.arzabc.school.ui.theme.ColorSeed
 import com.arzabc.school.ui.theme.ThemeBrightness
+import com.arzabc.school.ui.theme.UiStyle
 
 @Composable
 private fun Md3SelectionOption(
@@ -102,6 +107,72 @@ private fun Md3SelectionOption(
             selected = selected,
             onClick = null,
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun UiStyleSelectionSheet(
+    current: UiStyle,
+    onSelect: (UiStyle) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.profile_style_title),
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(16.dp))
+
+            Md3SelectionOption(
+                title = stringResource(R.string.theme_material),
+                subtitle = stringResource(R.string.theme_material_desc),
+                selected = current == UiStyle.Material,
+                onSelect = {
+                    onSelect(UiStyle.Material)
+                    onDismiss()
+                },
+                leadingContent = {
+                    Icon(
+                        Icons.Outlined.Palette,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                },
+            )
+            Spacer(Modifier.height(6.dp))
+            Md3SelectionOption(
+                title = stringResource(R.string.theme_glass),
+                subtitle = stringResource(R.string.theme_glass_desc),
+                selected = current == UiStyle.Glass,
+                onSelect = {
+                    onSelect(UiStyle.Glass)
+                    onDismiss()
+                },
+                leadingContent = {
+                    Icon(
+                        Icons.Outlined.BlurOn,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                },
+            )
+        }
     }
 }
 

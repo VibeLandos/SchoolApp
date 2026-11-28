@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arzabc.school.data.SubjectIcon
+import com.arzabc.school.ui.theme.LocalGlassTokens
 
 @Composable
 fun SubjectIconBadge(
@@ -46,8 +47,16 @@ fun SubjectIconBadge(
     size: Dp = 52.dp,
     iconSize: Dp = 28.dp,
     shape: Shape = RoundedCornerShape(16.dp),
-    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    containerColor: Color = if (isGlassStyle()) {
+        LocalGlassTokens.current.accent.copy(alpha = 0.16f)
+    } else {
+        MaterialTheme.colorScheme.primaryContainer
+    },
+    contentColor: Color = if (isGlassStyle()) {
+        LocalGlassTokens.current.accent
+    } else {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    },
     onClick: (() -> Unit)? = null,
 ) {
     Box(

@@ -71,6 +71,10 @@ import com.arzabc.school.ui.components.Md3TopHeader
 import com.arzabc.school.ui.components.SubjectIconPickerSheet
 import com.arzabc.school.data.SubjectIcon
 import com.arzabc.school.ui.FeatureFlags
+import com.arzabc.school.ui.components.GlassAddPill
+import com.arzabc.school.ui.components.isGlassStyle
+import com.arzabc.school.ui.theme.LocalGlassTokens
+import com.arzabc.school.ui.theme.glassSurface
 import androidx.compose.ui.res.painterResource
 import java.time.LocalDate
 import java.time.LocalTime
@@ -153,11 +157,12 @@ fun DiaryScreen(
     var activeLessonForMenu by remember { mutableStateOf<Pair<Lesson, LocalDate>?>(null) }
     var activeGradePickerLesson by remember { mutableStateOf<Triple<Lesson, LocalDate, Grade?>?>(null) }
     var activeIconPickerSubject by remember { mutableStateOf<String?>(null) }
+    val glass = isGlassStyle()
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(if (glass) Color.Transparent else MaterialTheme.colorScheme.background),
     ) {
         Column(Modifier.fillMaxSize()) {
             Md3TopHeader(
@@ -206,16 +211,26 @@ fun DiaryScreen(
         }
 
         // Floating Action Button to add lesson
-        FloatingActionButton(
-            onClick = { onAddLesson(selectedDate) },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 16.dp),
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            shape = RoundedCornerShape(18.dp),
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_lesson))
+        if (glass) {
+            GlassAddPill(
+                label = stringResource(R.string.add_lesson),
+                onClick = { onAddLesson(selectedDate) },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 92.dp),
+            )
+        } else {
+            FloatingActionButton(
+                onClick = { onAddLesson(selectedDate) },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 16.dp),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shape = RoundedCornerShape(18.dp),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_lesson))
+            }
         }
     }
 
@@ -313,6 +328,9 @@ private fun Md3WeekDayChips(
     onSelectDate: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val glass = isGlassStyle()
+    val tokens = LocalGlassTokens.current
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -324,17 +342,30 @@ private fun Md3WeekDayChips(
             val isToday = date == today
             val shape = RoundedCornerShape(16.dp)
 
-            val bg = if (isSelected) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
+            val bg = when {
+                isSelected && glass && tokens.darkChrome -> Color.White.copy(alpha = 0.22f)
+                isSelected && glass -> Color.White.copy(alpha = 0.92f)
+                isSelected -> scheme.secondaryContainer
+                glass -> tokens.subtle
+                else -> scheme.surfaceContainerLow
             }
 
-            val fg = if (isSelected) {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
+            val fg = when {
+                isSelected && glass && tokens.darkChrome -> Color.White
+                isSelected && glass -> Color(0xFF111111)
+                isSelected -> scheme.onSecondaryContainer
+                glass -> tokens.textSecondary
+                else -> scheme.onSurfaceVariant
             }
+
+            val accentColor = if (glass) tokens.accent else scheme.primary
+            val borderColor = when {
+                isSelected && glass -> if (tokens.darkChrome) Color.White.copy(alpha = 0.6f) else Color.White
+                isSelected -> scheme.primary
+                glass -> tokens.border
+                else -> Color.Transparent
+            }
+            val borderWidth = if (isSelected) 1.5.dp else if (glass) 1.dp else 0.dp
 
             Column(
                 modifier = Modifier
@@ -343,8 +374,8 @@ private fun Md3WeekDayChips(
                     .clip(shape)
                     .background(bg)
                     .border(
-                        width = if (isSelected) 1.5.dp else 0.dp,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        width = borderWidth,
+                        color = borderColor,
                         shape = shape,
                     )
                     .clickable { onSelectDate(date) }
@@ -354,14 +385,14 @@ private fun Md3WeekDayChips(
             ) {
                 Text(
                     text = Dates.weekdayShort(date).uppercase(),
-                    color = if (isToday && !isSelected) MaterialTheme.colorScheme.primary else fg,
+                    color = if (isToday && !isSelected) accentColor else fg,
                     fontSize = 12.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = date.dayOfMonth.toString(),
-                    color = if (isToday && !isSelected) MaterialTheme.colorScheme.primary else fg,
+                    color = if (isToday && !isSelected) accentColor else fg,
                     fontSize = 14.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 )
@@ -428,9 +459,17 @@ private fun DiaryDayPage(
         }
     }
 
+    val glass = isGlassStyle()
+    val tokens = LocalGlassTokens.current
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 8.dp,
+            bottom = if (glass) 156.dp else 100.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Hero Banner Card
@@ -454,13 +493,13 @@ private fun DiaryDayPage(
                         text = "В расписании пусто",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = if (glass) tokens.text else MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = "Нажмите кнопку ниже, чтобы добавить уроки",
                         fontSize = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (glass) tokens.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(18.dp))
                     FilledTonalButton(

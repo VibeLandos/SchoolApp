@@ -88,6 +88,10 @@
     <string name="now_hours_minutes">%1$d ч %2$d мин</string>
     <string name="theme_material">Material You</string>
     <string name="theme_glass">iOS стекло</string>
+    <string name="theme_material_desc">Объёмные карточки и палитры Material Design 3</string>
+    <string name="theme_glass_desc">Полупрозрачное матовое стекло поверх цветного фона</string>
+    <string name="profile_style_title">Стиль интерфейса</string>
+    <string name="profile_seed_glass_note">В режиме «iOS стекло» выбор цвета переключит на Material You</string>
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>
     <string name="theme_follow_system">Как в системе</string>
