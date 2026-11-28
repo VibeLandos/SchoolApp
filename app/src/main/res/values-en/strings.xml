@@ -219,6 +219,12 @@
     <string name="hint_assignment">ex. 12, p. 34, §5</string>
     <string name="photos_count_header">Photos (%1$d/%2$d)</string>
     <string name="add_photo">Add</string>
+    <string name="photo_gallery">Gallery</string>
+    <string name="photo_camera">Camera</string>
+    <string name="photo_close_cd">Close preview</string>
+    <string name="photo_delete_action">Delete photo</string>
+    <string name="bells_shift_presets">Quick start presets</string>
+    <string name="bells_zero_period_note">Period 0 is calculated before period 1 (%1$s–%2$s)</string>
     <string name="done">Done</string>
     <string name="save_homework">Save to diary</string>
     <string name="erase_homework">Erase assignment</string>

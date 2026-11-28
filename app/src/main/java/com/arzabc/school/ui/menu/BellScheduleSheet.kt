@@ -20,10 +20,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +54,9 @@ import com.arzabc.school.data.Dates
 import com.arzabc.school.data.SchoolCatalog
 import com.arzabc.school.data.SpecialBreak
 import com.arzabc.school.data.WeekBells
+import com.arzabc.school.data.formatHm
 import com.arzabc.school.data.parseHm
+import java.time.Duration
 
 private sealed interface BellsPane {
     data object Offer : BellsPane
@@ -69,6 +70,8 @@ fun BellScheduleSheet(
     weekBells: WeekBells,
     schoolDays: Int,
     startWithWizard: Boolean = false,
+    maxLessonPeriod: Int = SchoolCatalog.PERIODS,
+    hasZeroPeriod: Boolean = false,
     onChange: (WeekBells) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -148,6 +151,8 @@ fun BellScheduleSheet(
                     weekBells = weekBells,
                     schoolDays = schoolDays,
                     day = current.day.coerceIn(1, schoolDays),
+                    maxLessonPeriod = maxLessonPeriod,
+                    hasZeroPeriod = hasZeroPeriod,
                     onDay = { pane = BellsPane.Editor(it) },
                     onChange = onChange,
                     onQuickSetup = { forDay ->
@@ -186,6 +191,7 @@ private fun OfferPane(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WizardPane(
     step: Int,
@@ -211,16 +217,33 @@ private fun WizardPane(
             }
             Text(
                 text = stringResource(R.string.bells_ask_first),
-                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+                modifier = Modifier.padding(top = 16.dp, bottom = 6.dp),
             )
+            OutlinedButton(
+                onClick = pickStart,
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(text = recipe.firstStart, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            }
             Text(
-                text = recipe.firstStart,
-                fontSize = 22.sp,
-                modifier = Modifier
-                    .semantics { role = Role.Button }
-                    .clickable(onClick = pickStart)
-                    .padding(vertical = 8.dp),
+                text = stringResource(R.string.bells_shift_presets),
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
             )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf("08:00", "08:30", "09:00", "13:00", "14:00").forEach { preset ->
+                    FilterChip(
+                        selected = recipe.firstStart == preset,
+                        onClick = { onRecipe(recipe.copy(firstStart = preset)) },
+                        label = { Text(preset) },
+                    )
+                }
+            }
         }
         2 -> {
             Text(stringResource(R.string.bells_ask_break), fontSize = 18.sp)
@@ -311,6 +334,8 @@ private fun EditorPane(
     weekBells: WeekBells,
     schoolDays: Int,
     day: Int,
+    maxLessonPeriod: Int,
+    hasZeroPeriod: Boolean,
     onDay: (Int) -> Unit,
     onChange: (WeekBells) -> Unit,
     onQuickSetup: (Int?) -> Unit,
@@ -320,6 +345,7 @@ private fun EditorPane(
     val custom = weekBells.isCustom(day)
     val sampleWeek = remember(schoolDays) { Dates.weekDates(Dates.todaySchoolDate(schoolDays), schoolDays) }
     val selectedDate = sampleWeek.first { it.dayOfWeek.value == day }
+    val periodCount = maxOf(SchoolCatalog.PERIODS, maxLessonPeriod, schedule.periods.size)
     Text(stringResource(R.string.bells_title), fontSize = 22.sp)
     Text(
         text = stringResource(
@@ -366,17 +392,17 @@ private fun EditorPane(
             }
         }
     }
-    FilledTonalButton(
-        onClick = { onQuickSetup(null) },
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
-        shape = RoundedCornerShape(16.dp),
-    ) {
-        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text("Быстрая настройка звонков (генератор)")
+    if (hasZeroPeriod) {
+        val zeroSlot = schedule.of(0)
+        Text(
+            text = stringResource(R.string.bells_zero_period_note, zeroSlot.start, zeroSlot.end),
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
     }
     Spacer(Modifier.height(8.dp))
-    repeat(SchoolCatalog.PERIODS) { index ->
+    repeat(periodCount) { index ->
         val period = index + 1
         val slot = schedule.of(period)
         Row(
@@ -396,10 +422,19 @@ private fun EditorPane(
                     .semantics { role = Role.Button }
                     .clickable {
                         pickTime(slot.start) { time ->
-                            if (custom) {
-                                onChange(weekBells.withDay(day, schedule.replacing(period, start = time)))
+                            val newStart = parseHm(time)
+                            val oldStart = parseHm(slot.start)
+                            val oldEnd = parseHm(slot.end)
+                            val adjustedEnd = if (newStart != null && oldStart != null && oldEnd != null) {
+                                val duration = Duration.between(oldStart, oldEnd).toMinutes().coerceIn(10L, 180L)
+                                formatHm(newStart.plusMinutes(duration))
                             } else {
-                                onChange(weekBells.copy(week = weekBells.week.replacing(period, start = time)))
+                                slot.end
+                            }
+                            if (custom) {
+                                onChange(weekBells.withDay(day, schedule.replacing(period, start = time, end = adjustedEnd)))
+                            } else {
+                                onChange(weekBells.copy(week = weekBells.week.replacing(period, start = time, end = adjustedEnd)))
                             }
                         }
                     }
@@ -413,10 +448,17 @@ private fun EditorPane(
                     .semantics { role = Role.Button }
                     .clickable {
                         pickTime(slot.end) { time ->
-                            if (custom) {
-                                onChange(weekBells.withDay(day, schedule.replacing(period, end = time)))
+                            val startParsed = parseHm(slot.start)
+                            val endParsed = parseHm(time)
+                            val safeEnd = if (startParsed != null && endParsed != null && !endParsed.isAfter(startParsed)) {
+                                formatHm(startParsed.plusMinutes(5))
                             } else {
-                                onChange(weekBells.copy(week = weekBells.week.replacing(period, end = time)))
+                                time
+                            }
+                            if (custom) {
+                                onChange(weekBells.withDay(day, schedule.replacing(period, end = safeEnd)))
+                            } else {
+                                onChange(weekBells.copy(week = weekBells.week.replacing(period, end = safeEnd)))
                             }
                         }
                     }

@@ -72,6 +72,7 @@ fun EditLessonSheet(
     onDismiss: () -> Unit,
     onSave: (Lesson) -> Unit,
     onDelete: (Lesson) -> Unit,
+    knownSubjects: List<String> = emptyList(),
     subjectIcons: Map<String, String> = emptyMap(),
     onSetSubjectIcon: ((subject: String, iconKey: String) -> Unit)? = null,
 ) {
@@ -229,14 +230,26 @@ fun EditLessonSheet(
                     }) {
                         Icon(
                             painter = painterResource(id = icon.iconRes),
-                            contentDescription = "Значок предмета",
+                            contentDescription = stringResource(R.string.diary_icon_action),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
                 },
             )
             Spacer(Modifier.height(8.dp))
-            val subjects = stringArrayResource(R.array.subjects)
+            val defaultSubjects = stringArrayResource(R.array.subjects)
+            val subjects = remember(knownSubjects, defaultSubjects) {
+                val combined = LinkedHashMap<String, String>()
+                knownSubjects.forEach { raw ->
+                    val t = raw.trim()
+                    if (t.isNotEmpty()) combined.putIfAbsent(t.lowercase(), t)
+                }
+                defaultSubjects.forEach { raw ->
+                    val t = raw.trim()
+                    if (t.isNotEmpty()) combined.putIfAbsent(t.lowercase(), t)
+                }
+                combined.values.toList()
+            }
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -244,7 +257,7 @@ fun EditLessonSheet(
             ) {
                 subjects.forEach { name ->
                     FilterChip(
-                        selected = subject == name,
+                        selected = subject.equals(name, ignoreCase = true),
                         onClick = {
                             keyboardController?.hide()
                             focusManager.clearFocus()
@@ -263,6 +276,7 @@ fun EditLessonSheet(
                     .fillMaxWidth()
                     .onFocusChanged { isRoomFocused = it.isFocused },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
             Spacer(Modifier.height(16.dp))
             val canSave = subject.isNotBlank()

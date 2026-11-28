@@ -419,6 +419,7 @@ fun SchoolApp(
                     onDismiss = { editor = null },
                     onSave = viewModel::saveLesson,
                     onDelete = viewModel::deleteLesson,
+                    knownSubjects = ui.lessons.map { it.subject }.filter { it.isNotBlank() }.distinct(),
                     subjectIcons = ui.subjectIcons,
                     onSetSubjectIcon = viewModel::setSubjectIcon,
                 )
@@ -481,6 +482,9 @@ fun SchoolApp(
                 weekBells = ui.weekBells,
                 schoolDays = ui.schoolDays,
                 startWithWizard = current.startWithWizard,
+                maxLessonPeriod = (ui.lessons.maxOfOrNull { it.period } ?: SchoolCatalog.PERIODS)
+                    .coerceAtLeast(SchoolCatalog.PERIODS),
+                hasZeroPeriod = ui.lessons.any { it.period == 0 },
                 onChange = viewModel::setWeekBells,
                 onDismiss = { editor = null },
             )

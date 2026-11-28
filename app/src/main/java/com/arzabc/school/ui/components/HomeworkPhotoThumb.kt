@@ -1,7 +1,10 @@
 ﻿package com.arzabc.school.ui.components
 
 import android.content.ContentResolver
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -46,10 +49,18 @@ fun decodeThumb(file: File, maxPx: Int): ImageBitmap? {
     BitmapFactory.decodeFile(file.absolutePath, bounds)
     val opts = BitmapFactory.Options().apply {
         inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxPx)
-        inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
+        inPreferredConfig = Bitmap.Config.RGB_565
     }
-    val bitmap = BitmapFactory.decodeFile(file.absolutePath, opts)?.asImageBitmap()
-    if (bitmap != null) thumbCache.put(key, bitmap)
+    val raw = BitmapFactory.decodeFile(file.absolutePath, opts) ?: return null
+    val orientation = runCatching {
+        ExifInterface(file.absolutePath).getAttributeInt(
+            ExifInterface.TAG_ORIENTATION,
+            ExifInterface.ORIENTATION_NORMAL,
+        )
+    }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+    val oriented = applyExifOrientation(raw, orientation)
+    val bitmap = oriented.asImageBitmap()
+    thumbCache.put(key, bitmap)
     return bitmap
 }
 
@@ -61,8 +72,42 @@ fun decodeThumb(resolver: ContentResolver, uri: Uri, maxPx: Int): ImageBitmap? {
     val opts = BitmapFactory.Options().apply {
         inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxPx)
     }
-    return resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
-        ?.asImageBitmap()
+    val raw = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+        ?: return null
+    val orientation = runCatching {
+        resolver.openInputStream(uri)?.use { stream ->
+            ExifInterface(stream).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL,
+            )
+        } ?: ExifInterface.ORIENTATION_NORMAL
+    }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+    return applyExifOrientation(raw, orientation).asImageBitmap()
+}
+
+private fun applyExifOrientation(bitmap: Bitmap, orientation: Int): Bitmap {
+    val matrix = Matrix()
+    when (orientation) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+        ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+        ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.preScale(-1f, 1f)
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.preScale(1f, -1f)
+        ExifInterface.ORIENTATION_TRANSPOSE -> {
+            matrix.postRotate(90f)
+            matrix.preScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_TRANSVERSE -> {
+            matrix.postRotate(270f)
+            matrix.preScale(-1f, 1f)
+        }
+        else -> return bitmap
+    }
+    return runCatching {
+        val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        if (rotated !== bitmap) bitmap.recycle()
+        rotated
+    }.getOrDefault(bitmap)
 }
 
 private fun sampleSize(width: Int, height: Int, maxPx: Int): Int {

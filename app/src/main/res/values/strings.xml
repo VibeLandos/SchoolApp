@@ -223,6 +223,12 @@
     <string name="hint_assignment">упр. 12, стр. 34, §5</string>
     <string name="photos_count_header">Фото (%1$d/%2$d)</string>
     <string name="add_photo">Добавить</string>
+    <string name="photo_gallery">Галерея</string>
+    <string name="photo_camera">Камера</string>
+    <string name="photo_close_cd">Закрыть просмотр</string>
+    <string name="photo_delete_action">Удалить фото</string>
+    <string name="bells_shift_presets">Быстрый выбор начала</string>
+    <string name="bells_zero_period_note">0-й урок рассчитывается автоматически перед 1-м (%1$s–%2$s)</string>
     <string name="done">Сделано</string>
     <string name="save_homework">Записать в дневник</string>
     <string name="erase_homework">Стереть задание</string>
