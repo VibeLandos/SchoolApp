@@ -103,14 +103,15 @@ object Dates {
         return dates
     }
 
-    /** This weekday on the current week (if still ahead) and the same weekday next week. */
-    fun datesForHomeworkPick(dayOfWeek: Int, from: LocalDate = LocalDate.now()): List<LocalDate> {
+    /** This weekday on the current week (if still ahead) and the next few weeks. */
+    fun datesForHomeworkPick(
+        dayOfWeek: Int,
+        from: LocalDate = LocalDate.now(),
+        weeks: Int = 4,
+    ): List<LocalDate> {
         val thisWeek = weekMonday(from).plusDays((dayOfWeek.coerceIn(1, 7) - 1).toLong())
-        val nextWeek = thisWeek.plusWeeks(1)
-        return listOfNotNull(
-            thisWeek.takeIf { !it.isBefore(from) },
-            nextWeek,
-        ).distinct()
+        val first = if (!thisWeek.isBefore(from)) thisWeek else thisWeek.plusWeeks(1)
+        return (0 until weeks.coerceAtLeast(1)).map { first.plusWeeks(it.toLong()) }
     }
 
     fun weekdayShort(date: LocalDate): String {

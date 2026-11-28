@@ -246,10 +246,13 @@ fun SchoolApp(
                             weekDates = ui.weekDates,
                             lessons = ui.lessons,
                             homework = ui.homework,
+                            photos = ui.photos,
                             grades = ui.grades,
                             weekBells = ui.weekBells,
                             schoolDays = ui.schoolDays,
                             onSelectDate = viewModel::selectDate,
+                            onShiftWeek = viewModel::shiftWeek,
+                            onGoToToday = viewModel::goToToday,
                             onEditLesson = { date, period, lesson ->
                                 editor = Editor.LessonSlot(date, period, lesson)
                             },
@@ -257,7 +260,9 @@ fun SchoolApp(
                             onAddHomework = { lesson, date ->
                                 openHomeworkFor(lesson, date)
                             },
+                            onPickHomeworkDate = ::openHomeworkDates,
                             onOpenHomework = ::openHomework,
+                            onToggleHomework = viewModel::toggleHomework,
                             onSaveGrade = viewModel::saveGrade,
                             onDeleteGrade = viewModel::deleteGrade,
                             onAddLesson = { date ->
@@ -271,6 +276,7 @@ fun SchoolApp(
                                     null,
                                 )
                             },
+                            onOpenNow = { go(Routes.Now) },
                             onOpenProfile = { go(Routes.Profile) },
                             subjectIcons = ui.subjectIcons,
                             onSetSubjectIcon = viewModel::setSubjectIcon,

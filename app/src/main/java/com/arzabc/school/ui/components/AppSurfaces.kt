@@ -29,7 +29,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -49,6 +51,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -585,37 +588,67 @@ fun Md3LessonCard(
     grade: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    endTime: String = "",
+    room: String = "",
+    homeworkText: String = "",
+    homeworkDone: Boolean = false,
+    photoCount: Int = 0,
+    isHappeningNow: Boolean = false,
+    onToggleHomework: (() -> Unit)? = null,
     icon: SubjectIcon = SubjectIcon.defaultFor(subject),
     onIconClick: (() -> Unit)? = null,
 ) {
     val glass = isGlassStyle()
     val tokens = LocalGlassTokens.current
     val scheme = MaterialTheme.colorScheme
-    val cardMod = if (glass) {
-        modifier.fillMaxWidth().glassSurface(tokens, 28.dp)
-    } else {
-        modifier
+    val shape = RoundedCornerShape(28.dp)
+    val cardMod = when {
+        glass && isHappeningNow -> modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .glassSurface(tokens, 28.dp)
+            .border(1.5.dp, tokens.accent, shape)
+        glass -> modifier.fillMaxWidth().glassSurface(tokens, 28.dp)
+        isHappeningNow -> modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(scheme.surfaceContainerHigh)
+            .border(1.5.dp, scheme.primary, shape)
+        else -> modifier
+            .fillMaxWidth()
+            .clip(shape)
             .background(scheme.surfaceContainer)
     }
+    val mainText = if (glass) tokens.text else scheme.onSurface
+    val subText = if (glass) tokens.textSecondary else scheme.onSurfaceVariant
+    val accent = if (glass) tokens.accent else scheme.primary
+    val hasRichDetails = homeworkText.isNotBlank() || photoCount > 0 || room.isNotBlank()
+
     Row(
         modifier = cardMod
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 18.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = time,
-            fontSize = 16.sp,
-            color = if (glass) tokens.textSecondary else scheme.onSurfaceVariant,
-            modifier = Modifier.width(52.dp),
-        )
+        Column(modifier = Modifier.width(50.dp)) {
+            Text(
+                text = time,
+                fontSize = 15.sp,
+                fontWeight = if (isHappeningNow) FontWeight.Bold else FontWeight.Medium,
+                color = if (isHappeningNow) accent else subText,
+            )
+            if (endTime.isNotBlank()) {
+                Text(
+                    text = endTime,
+                    fontSize = 12.sp,
+                    color = subText.copy(alpha = 0.72f),
+                )
+            }
+        }
         SubjectIconBadge(
             icon = icon,
-            size = 52.dp,
-            iconSize = 28.dp,
+            size = 50.dp,
+            iconSize = 26.dp,
             onClick = onIconClick,
         )
         Column(
@@ -623,26 +656,124 @@ fun Md3LessonCard(
                 .weight(1f)
                 .padding(end = 4.dp),
         ) {
-            Text(
-                text = subject,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (glass) tokens.text else scheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (homeworkOrRoom.isNotBlank()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = subject,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = mainText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (isHappeningNow) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(accent)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.now_current),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (glass) Color.White else scheme.onPrimary,
+                        )
+                    }
+                }
+            }
+            if (hasRichDetails) {
+                if (homeworkText.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = homeworkText,
+                        fontSize = 15.sp,
+                        textDecoration = if (homeworkDone) TextDecoration.LineThrough else TextDecoration.None,
+                        color = if (homeworkDone) subText.copy(alpha = 0.65f) else subText,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (room.isNotBlank() || photoCount > 0) {
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (room.isNotBlank()) {
+                            Text(
+                                text = stringResource(R.string.room_short, room),
+                                fontSize = 13.sp,
+                                color = subText,
+                                maxLines = 1,
+                            )
+                        }
+                        if (photoCount > 0) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PhotoCamera,
+                                    contentDescription = null,
+                                    tint = accent,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                                Text(
+                                    text = photoCount.toString(),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = accent,
+                                )
+                            }
+                        }
+                    }
+                }
+            } else if (homeworkOrRoom.isNotBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = homeworkOrRoom,
-                    fontSize = 16.sp,
-                    color = if (glass) tokens.textSecondary else scheme.onSurfaceVariant,
+                    fontSize = 15.sp,
+                    color = subText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        if (grade != null && grade > 0) {
+        if (onToggleHomework != null) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onToggleHomework),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(if (homeworkDone) accent else Color.Transparent)
+                        .border(
+                            width = if (homeworkDone) 0.dp else 1.8.dp,
+                            color = if (homeworkDone) Color.Transparent else if (glass) tokens.border else scheme.outline,
+                            shape = CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (homeworkDone) {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = if (glass) Color.White else scheme.onPrimary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                }
+            }
+        } else if (grade != null && grade > 0) {
             GradeBlobBadge(grade = grade, size = 48.dp)
         }
     }

@@ -23,15 +23,21 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Grade
-import androidx.compose.material.icons.outlined.Assignment
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -49,9 +55,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -60,22 +70,23 @@ import com.arzabc.school.data.BellSchedule
 import com.arzabc.school.data.Dates
 import com.arzabc.school.data.Grade
 import com.arzabc.school.data.Homework
+import com.arzabc.school.data.HomeworkPhoto
 import com.arzabc.school.data.Lesson
 import com.arzabc.school.data.NowStatus
+import com.arzabc.school.data.SubjectIcon
 import com.arzabc.school.data.WeekBells
 import com.arzabc.school.data.nowStatus
+import com.arzabc.school.ui.FeatureFlags
 import com.arzabc.school.ui.components.BlobShape
+import com.arzabc.school.ui.components.GlassAddPill
 import com.arzabc.school.ui.components.HeroBannerCard
 import com.arzabc.school.ui.components.Md3LessonCard
 import com.arzabc.school.ui.components.Md3TopHeader
+import com.arzabc.school.ui.components.SubjectIconBadge
 import com.arzabc.school.ui.components.SubjectIconPickerSheet
-import com.arzabc.school.data.SubjectIcon
-import com.arzabc.school.ui.FeatureFlags
-import com.arzabc.school.ui.components.GlassAddPill
 import com.arzabc.school.ui.components.isGlassStyle
 import com.arzabc.school.ui.theme.LocalGlassTokens
 import com.arzabc.school.ui.theme.glassSurface
-import androidx.compose.ui.res.painterResource
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -91,22 +102,29 @@ fun DiaryScreen(
     weekDates: List<LocalDate>,
     lessons: List<Lesson>,
     homework: List<Homework>,
+    photos: List<HomeworkPhoto>,
     grades: List<Grade>,
     weekBells: WeekBells,
     schoolDays: Int,
     onSelectDate: (LocalDate) -> Unit,
+    onShiftWeek: (Int) -> Unit,
+    onGoToToday: () -> Unit,
     onEditLesson: (date: LocalDate, period: Int, lesson: Lesson?) -> Unit,
     onDeleteLesson: (Lesson) -> Unit,
     onAddHomework: (lesson: Lesson, date: LocalDate) -> Unit,
+    onPickHomeworkDate: (Lesson) -> Unit,
     onOpenHomework: (Homework) -> Unit,
+    onToggleHomework: (Homework) -> Unit,
     onSaveGrade: (Grade) -> Unit,
     onDeleteGrade: (Grade) -> Unit,
     onAddLesson: (date: LocalDate) -> Unit,
+    onOpenNow: () -> Unit,
     onOpenProfile: () -> Unit,
     subjectIcons: Map<String, String> = emptyMap(),
     onSetSubjectIcon: (subject: String, iconKey: String) -> Unit = { _, _ -> },
 ) {
     val lessonsByDay = remember(lessons) { lessons.groupBy { it.dayOfWeek } }
+    val photosByHomework = remember(photos) { photos.groupBy { it.homeworkId } }
     var clock by remember { mutableStateOf(LocalTime.now() to LocalDate.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -116,6 +134,7 @@ fun DiaryScreen(
     }
 
     val (time, today) = clock
+    val todaySchool = remember(today, schoolDays) { Dates.clampToSchoolWeek(today, schoolDays) }
     val todayStatus = remember(clock, lessons, weekBells, schoolDays) {
         nowStatus(today, time, lessons, weekBells.forDay(today.dayOfWeek.value), schoolDays)
     }
@@ -145,10 +164,13 @@ fun DiaryScreen(
             }
     }
 
-    val headerSubtitle = remember(selectedDate) {
+    val locale = Locale.getDefault()
+    val headerSubtitle = remember(selectedDate, locale) {
         try {
-            val pattern = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale("ru"))
-            selectedDate.format(pattern).replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale("ru")) else it.toString() }
+            val pattern = DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)
+            selectedDate.format(pattern).replaceFirstChar {
+                if (it.isLowerCase()) it.titlecase(locale) else it.toString()
+            }
         } catch (_: Exception) {
             Dates.weekdayName(selectedDate) + ", " + Dates.formatDayMonth(selectedDate)
         }
@@ -167,8 +189,16 @@ fun DiaryScreen(
         Column(Modifier.fillMaxSize()) {
             Md3TopHeader(
                 subtitle = headerSubtitle,
-                title = "Дневник",
+                title = stringResource(R.string.nav_diary),
                 onAvatarClick = onOpenProfile,
+            )
+
+            WeekNavigationBar(
+                weekDates = weekDates,
+                showTodayChip = selectedDate != todaySchool,
+                onPrevWeek = { onShiftWeek(-1) },
+                onNextWeek = { onShiftWeek(1) },
+                onGoToToday = onGoToToday,
             )
 
             // Day chips
@@ -197,14 +227,19 @@ fun DiaryScreen(
                 DiaryDayPage(
                     date = date,
                     today = today,
+                    schoolDays = schoolDays,
                     lessons = lessonsByDay[Dates.schoolDayOfWeek(date)].orEmpty(),
                     homework = homework,
+                    photosByHomework = photosByHomework,
                     grades = grades,
                     bells = weekBells.forDay(Dates.schoolDayOfWeek(date)),
                     todayStatus = if (date == today) todayStatus else null,
                     subjectIcons = subjectIcons,
                     onPickIcon = { s -> activeIconPickerSubject = s },
                     onLessonClick = { lesson -> activeLessonForMenu = lesson to date },
+                    onOpenHomework = onOpenHomework,
+                    onToggleHomework = onToggleHomework,
+                    onOpenNow = onOpenNow,
                     onAddLesson = { onAddLesson(date) },
                 )
             }
@@ -262,6 +297,10 @@ fun DiaryScreen(
                     onAddHomework(lesson, date)
                 }
             },
+            onPickHomeworkDate = {
+                activeLessonForMenu = null
+                onPickHomeworkDate(lesson)
+            },
             onPickGrade = {
                 activeLessonForMenu = null
                 activeGradePickerLesson = Triple(lesson, date, existingGrade)
@@ -317,6 +356,81 @@ fun DiaryScreen(
                 activeIconPickerSubject = null
             },
         )
+    }
+}
+
+@Composable
+private fun WeekNavigationBar(
+    weekDates: List<LocalDate>,
+    showTodayChip: Boolean,
+    onPrevWeek: () -> Unit,
+    onNextWeek: () -> Unit,
+    onGoToToday: () -> Unit,
+) {
+    if (weekDates.isEmpty()) return
+    val glass = isGlassStyle()
+    val tokens = LocalGlassTokens.current
+    val scheme = MaterialTheme.colorScheme
+    val fg = if (glass) tokens.textSecondary else scheme.onSurfaceVariant
+    val accent = if (glass) tokens.accent else scheme.primary
+    val rangeLabel = remember(weekDates) { Dates.weekRangeLabel(weekDates) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        IconButton(
+            onClick = onPrevWeek,
+            modifier = Modifier.size(36.dp),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = stringResource(R.string.cd_prev_week),
+                tint = fg,
+            )
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = rangeLabel,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = fg,
+            )
+            if (showTodayChip) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (glass) tokens.accent.copy(alpha = 0.16f) else scheme.secondaryContainer)
+                        .clickable(onClick = onGoToToday)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.diary_today_chip),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (glass) accent else scheme.onSecondaryContainer,
+                    )
+                }
+            }
+        }
+
+        IconButton(
+            onClick = onNextWeek,
+            modifier = Modifier.size(36.dp),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = stringResource(R.string.cd_next_week),
+                tint = fg,
+            )
+        }
     }
 }
 
@@ -405,62 +519,99 @@ private fun Md3WeekDayChips(
 private fun DiaryDayPage(
     date: LocalDate,
     today: LocalDate,
+    schoolDays: Int,
     lessons: List<Lesson>,
     homework: List<Homework>,
+    photosByHomework: Map<Long, List<HomeworkPhoto>>,
     grades: List<Grade>,
     bells: BellSchedule,
     todayStatus: NowStatus?,
     subjectIcons: Map<String, String>,
     onPickIcon: (String) -> Unit,
     onLessonClick: (Lesson) -> Unit,
+    onOpenHomework: (Homework) -> Unit,
+    onToggleHomework: (Homework) -> Unit,
+    onOpenNow: () -> Unit,
     onAddLesson: () -> Unit,
 ) {
     val ordered = remember(lessons) { lessons.sortedBy { it.period } }
+    val lessonPeriods = remember(ordered) { ordered.map { it.period }.toSet() }
+    val dayHomework = remember(homework, date) { homework.filter { it.epochDay == date.toEpochDay() } }
+    val dayHwByPeriod = remember(dayHomework) { dayHomework.associateBy { it.period } }
+    val extraDayTasks = remember(dayHomework, lessonPeriods) {
+        dayHomework.filter { it.period !in lessonPeriods || it.subject.isNotBlank() }
+            .sortedBy { it.period }
+    }
     val count = ordered.size
     val isToday = date == today
+    val countText = pluralStringResource(R.plurals.lesson_count, count, count)
 
     val heroTitle = when {
-        isToday && count == 0 -> "Сегодня уроков нет"
-        isToday -> "Сегодня $count ${lessonWord(count)}"
-        count == 0 -> "Уроков нет"
-        else -> "${Dates.weekdayName(date)}: $count ${lessonWord(count)}"
+        isToday && count == 0 -> stringResource(R.string.diary_hero_today_none)
+        isToday -> "${stringResource(R.string.diary_today_chip)}: $countText"
+        count == 0 -> stringResource(R.string.diary_empty_day)
+        else -> "${Dates.weekdayName(date)}: $countText"
     }
 
+    val hwShort = stringResource(R.string.hw_short_label)
     val heroSubtitle = when {
         isToday && todayStatus is NowStatus.InLesson -> {
             val curr = todayStatus.current
             val roomStr = if (curr.room.isNotBlank()) " (${curr.room})" else ""
-            "Сейчас идет ${curr.subject}$roomStr"
+            stringResource(R.string.diary_hero_in_lesson, curr.subject, roomStr)
         }
         isToday && todayStatus is NowStatus.InBreak -> {
-            "Перемена · следующий: ${todayStatus.next.subject}"
+            stringResource(R.string.diary_hero_break, todayStatus.next.subject)
         }
         isToday && todayStatus is NowStatus.Before && ordered.isNotEmpty() -> {
-            "Первый урок: ${todayStatus.first.subject} через ${todayStatus.minutes} мин"
+            stringResource(R.string.diary_hero_before, todayStatus.first.subject, todayStatus.minutes)
         }
         isToday && todayStatus is NowStatus.After -> {
-            val tomorrowHw = homework.firstOrNull { it.epochDay == date.toEpochDay() + 1 && !it.isDone }
-            if (tomorrowHw != null) {
-                "Завтра: ${tomorrowHw.subject.ifBlank { "Д/З" }} — ${tomorrowHw.description}"
+            val nextSchoolDate = Dates.shiftSchoolDay(date, 1, schoolDays)
+            val nextSchoolHw = homework.firstOrNull { it.epochDay == nextSchoolDate.toEpochDay() && !it.isDone }
+            if (nextSchoolHw != null) {
+                val subj = nextSchoolHw.subject.ifBlank { hwShort }
+                if (nextSchoolDate == date.plusDays(1)) {
+                    stringResource(R.string.diary_hw_tomorrow, subj, nextSchoolHw.description)
+                } else {
+                    stringResource(
+                        R.string.diary_hw_next_day,
+                        Dates.weekdayName(nextSchoolDate),
+                        subj,
+                        nextSchoolHw.description,
+                    )
+                }
             } else {
-                "Все уроки на сегодня окончены"
+                stringResource(R.string.diary_hero_all_done)
             }
         }
         else -> {
-            val dayHw = homework.firstOrNull { it.epochDay == date.toEpochDay() && !it.isDone }
+            val dayHw = dayHomework.firstOrNull { !it.isDone }
             if (dayHw != null) {
-                "${dayHw.subject.ifBlank { "Д/З" }}: ${dayHw.description}"
+                "${dayHw.subject.ifBlank { hwShort }}: ${dayHw.description}"
             } else if (ordered.isNotEmpty()) {
                 val start = bells.of(ordered.first().period).start
-                if (start.isNotBlank()) "Начало занятий в $start" else "Всего уроков: $count"
+                if (start.isNotBlank()) {
+                    stringResource(R.string.diary_hero_starts_at, start)
+                } else {
+                    stringResource(R.string.diary_hero_total, count)
+                }
             } else {
-                "Свободный день"
+                stringResource(R.string.diary_hero_free_day)
             }
         }
     }
 
+    val bannerOpensNow = isToday && (
+        todayStatus is NowStatus.InLesson ||
+            todayStatus is NowStatus.InBreak ||
+            todayStatus is NowStatus.Before
+        )
+    val activePeriod = if (isToday) (todayStatus as? NowStatus.InLesson)?.current?.period else null
+
     val glass = isGlassStyle()
     val tokens = LocalGlassTokens.current
+    val scheme = MaterialTheme.colorScheme
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -477,6 +628,7 @@ private fun DiaryDayPage(
             HeroBannerCard(
                 title = heroTitle,
                 subtitle = heroSubtitle,
+                onClick = if (bannerOpensNow) onOpenNow else null,
             )
             Spacer(Modifier.height(4.dp))
         }
@@ -490,16 +642,16 @@ private fun DiaryDayPage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "В расписании пусто",
+                        text = stringResource(R.string.diary_empty_title),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Medium,
-                        color = if (glass) tokens.text else MaterialTheme.colorScheme.onSurface,
+                        color = if (glass) tokens.text else scheme.onSurface,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Нажмите кнопку ниже, чтобы добавить уроки",
+                        text = stringResource(R.string.diary_empty_subtitle),
                         fontSize = 15.sp,
-                        color = if (glass) tokens.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (glass) tokens.textSecondary else scheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(18.dp))
                     FilledTonalButton(
@@ -508,7 +660,7 @@ private fun DiaryDayPage(
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Добавить урок", fontSize = 15.sp)
+                        Text(stringResource(R.string.add_lesson), fontSize = 15.sp)
                     }
                 }
             }
@@ -516,13 +668,12 @@ private fun DiaryDayPage(
             items(ordered, key = { it.period }) { lesson ->
                 val slot = bells.of(lesson.period)
                 val time = slot.start.ifBlank { "№${lesson.period}" }
-                val hw = homework.firstOrNull {
-                    it.epochDay == date.toEpochDay() && it.period == lesson.period
-                }
-                val homeworkOrRoom = when {
-                    hw != null && hw.description.isNotBlank() -> hw.description
-                    lesson.room.isNotBlank() -> "Кабинет ${lesson.room}"
-                    else -> ""
+                val hw = dayHwByPeriod[lesson.period]?.takeIf { it.subject.isBlank() }
+                val photoCount = if (hw != null) photosByHomework[hw.id]?.size ?: 0 else 0
+                val fallbackRoom = if (lesson.room.isNotBlank()) {
+                    stringResource(R.string.diary_room_full, lesson.room)
+                } else {
+                    ""
                 }
                 val gradeForLesson = if (FeatureFlags.GRADES_UI_ENABLED) {
                     grades.firstOrNull {
@@ -537,13 +688,129 @@ private fun DiaryDayPage(
 
                 Md3LessonCard(
                     time = time,
+                    endTime = slot.end,
                     subject = lesson.subject,
-                    homeworkOrRoom = homeworkOrRoom,
+                    room = lesson.room,
+                    homeworkText = hw?.description.orEmpty(),
+                    homeworkDone = hw?.isDone == true,
+                    photoCount = photoCount,
+                    isHappeningNow = lesson.period == activePeriod,
+                    onToggleHomework = hw?.let { { onToggleHomework(it) } },
+                    homeworkOrRoom = fallbackRoom,
                     grade = gradeForLesson?.value,
                     icon = subjectIcon,
                     onIconClick = { onPickIcon(lesson.subject) },
                     onClick = { onLessonClick(lesson) },
                 )
+            }
+        }
+
+        if (extraDayTasks.isNotEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.diary_extra_tasks_header),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (glass) tokens.accent else scheme.primary,
+                    modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 2.dp),
+                )
+            }
+            items(extraDayTasks, key = { "extra-${it.id}" }) { hw ->
+                val subject = hw.subject.ifBlank { stringResource(R.string.lesson_n, hw.period) }
+                val photoCount = photosByHomework[hw.id]?.size ?: 0
+                val cardMod = if (glass) {
+                    Modifier.fillMaxWidth().glassSurface(tokens, 24.dp)
+                } else {
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(scheme.surfaceContainer)
+                }
+                val accent = if (glass) tokens.accent else scheme.primary
+                val mainText = if (glass) tokens.text else scheme.onSurface
+                val subText = if (glass) tokens.textSecondary else scheme.onSurfaceVariant
+                Row(
+                    modifier = cardMod
+                        .clickable { onOpenHomework(hw) }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    SubjectIconBadge(
+                        icon = SubjectIcon.resolve(subject, subjectIcons),
+                        size = 42.dp,
+                        iconSize = 22.dp,
+                        shape = RoundedCornerShape(14.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = subject,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = mainText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (hw.description.isNotBlank()) {
+                            Text(
+                                text = hw.description,
+                                fontSize = 14.sp,
+                                textDecoration = if (hw.isDone) TextDecoration.LineThrough else TextDecoration.None,
+                                color = if (hw.isDone) subText.copy(alpha = 0.65f) else subText,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (photoCount > 0) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                modifier = Modifier.padding(top = 2.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PhotoCamera,
+                                    contentDescription = null,
+                                    tint = accent,
+                                    modifier = Modifier.size(12.dp),
+                                )
+                                Text(
+                                    text = pluralStringResource(R.plurals.photo_count, photoCount, photoCount),
+                                    fontSize = 12.sp,
+                                    color = accent,
+                                )
+                            }
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .clickable { onToggleHomework(hw) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(if (hw.isDone) accent else Color.Transparent)
+                                .border(
+                                    width = if (hw.isDone) 0.dp else 1.8.dp,
+                                    color = if (hw.isDone) Color.Transparent else if (glass) tokens.border else scheme.outline,
+                                    shape = CircleShape,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (hw.isDone) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = null,
+                                    tint = if (glass) Color.White else scheme.onPrimary,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -559,6 +826,7 @@ private fun LessonActionDialog(
     onDismiss: () -> Unit,
     onPickIcon: () -> Unit,
     onOpenHomework: () -> Unit,
+    onPickHomeworkDate: () -> Unit,
     onPickGrade: () -> Unit,
     onEditLesson: () -> Unit,
     onDeleteLesson: () -> Unit,
@@ -579,11 +847,17 @@ private fun LessonActionDialog(
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
-            val roomSubtitle = if (lesson.room.isNotBlank()) "Кабинет ${lesson.room} · Урок ${lesson.period}" else "Урок ${lesson.period}"
+            val dateShort = "${Dates.weekdayName(date)}, ${Dates.formatDayMonth(date)}"
+            val roomSubtitle = if (lesson.room.isNotBlank()) {
+                stringResource(R.string.diary_room_period, lesson.room, lesson.period)
+            } else {
+                stringResource(R.string.lesson_n, lesson.period)
+            }
             Text(
-                text = roomSubtitle,
-                fontSize = 15.sp,
+                text = "$roomSubtitle · $dateShort",
+                fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp, bottom = 20.dp),
             )
 
@@ -593,12 +867,27 @@ private fun LessonActionDialog(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
             ) {
-                Icon(Icons.Outlined.Assignment, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(Icons.AutoMirrored.Outlined.Assignment, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = if (existingHomework != null) "Изменить задание" else "Добавить задание",
+                    text = stringResource(
+                        if (existingHomework != null) R.string.diary_edit_hw else R.string.add_homework,
+                    ),
                     fontSize = 16.sp,
                 )
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            // 1b. Homework on another week date
+            OutlinedButton(
+                onClick = onPickHomeworkDate,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Icon(Icons.Outlined.DateRange, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.diary_pick_hw_other_day), fontSize = 15.sp)
             }
 
             if (FeatureFlags.GRADES_UI_ENABLED) {
@@ -637,7 +926,7 @@ private fun LessonActionDialog(
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = "Значок предмета",
+                    text = stringResource(R.string.diary_icon_action),
                     fontSize = 16.sp,
                 )
             }
@@ -652,12 +941,12 @@ private fun LessonActionDialog(
             ) {
                 Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(10.dp))
-                Text("Редактировать урок", fontSize = 16.sp)
+                Text(stringResource(R.string.edit_lesson), fontSize = 16.sp)
             }
 
             Spacer(Modifier.height(10.dp))
 
-            // 4. Delete lesson button
+            // 5. Delete lesson button
             TextButton(
                 onClick = onDeleteLesson,
                 modifier = Modifier.fillMaxWidth(),
@@ -665,7 +954,7 @@ private fun LessonActionDialog(
             ) {
                 Icon(Icons.Filled.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Удалить урок", fontSize = 15.sp)
+                Text(stringResource(R.string.diary_delete_lesson), fontSize = 15.sp)
             }
         }
     }
@@ -744,16 +1033,5 @@ private fun QuickGradePickerDialog(
                 }
             }
         }
-    }
-}
-
-private fun lessonWord(count: Int): String {
-    val mod10 = count % 10
-    val mod100 = count % 100
-    return when {
-        mod100 in 11..19 -> "уроков"
-        mod10 == 1 -> "урок"
-        mod10 in 2..4 -> "урока"
-        else -> "уроков"
     }
 }

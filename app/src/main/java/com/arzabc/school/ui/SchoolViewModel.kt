@@ -111,6 +111,12 @@ class SchoolViewModel(application: Application) : AndroidViewModel(application) 
         selectedDate.value = Dates.todaySchoolDate(settings.schoolDays.value)
     }
 
+    fun shiftWeek(weeks: Int) {
+        val schoolDays = settings.schoolDays.value
+        val next = Dates.clampToSchoolWeek(selectedDate.value.plusWeeks(weeks.toLong()), schoolDays)
+        if (selectedDate.value != next) selectedDate.value = next
+    }
+
     fun selectDate(date: LocalDate) {
         val next = Dates.clampToSchoolWeek(date, settings.schoolDays.value)
         if (selectedDate.value != next) selectedDate.value = next
