@@ -104,6 +104,10 @@
     <string name="now_ring_hours">%d h</string>
     <string name="now_ring_minutes">%d min</string>
     <string name="now_ring_min_unit">min</string>
+    <string name="now_open_diary">Open diary</string>
+    <string name="now_open_tasks">Open tasks</string>
+    <string name="now_hw_prefix">HW: %s</string>
+    <string name="now_no_lessons_hint">Add lessons for this weekday in Diary to see the live bell countdown here.</string>
     <string name="year_until_end">until the school year ends</string>
     <string name="year_until_start">until the school year starts</string>
     <string name="year_ended">the school year is over</string>

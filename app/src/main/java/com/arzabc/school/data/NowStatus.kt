@@ -91,6 +91,21 @@ fun minutesUntil(from: LocalTime, to: LocalTime): Int {
     return ((seconds + 59) / 60).toInt()
 }
 
+fun secondsUntil(from: LocalTime, to: LocalTime): Long =
+    Duration.between(from, to).seconds.coerceAtLeast(0L)
+
+fun formatCountdownHms(totalSeconds: Long): String {
+    val safe = totalSeconds.coerceAtLeast(0L)
+    val h = safe / 3600
+    val m = (safe % 3600) / 60
+    val s = safe % 60
+    return if (h > 0) {
+        "%d:%02d:%02d".format(h, m, s)
+    } else {
+        "%02d:%02d".format(m, s)
+    }
+}
+
 fun timedLessonsForDay(
     date: LocalDate,
     lessons: List<Lesson>,

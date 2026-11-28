@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,17 +28,14 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,7 +43,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,8 +77,6 @@ import com.arzabc.school.ui.components.SchoolYearSheet
 import com.arzabc.school.ui.components.isGlassStyle
 import com.arzabc.school.ui.diary.DiaryScreen
 import com.arzabc.school.ui.grades.GradesScreen
-import com.arzabc.school.ui.homework.HomeworkListScreen
-import com.arzabc.school.ui.menu.AppDrawer
 import com.arzabc.school.ui.menu.BellScheduleSheet
 import com.arzabc.school.ui.now.NowScreen
 import com.arzabc.school.ui.profile.ProfileScreen
@@ -97,11 +92,11 @@ import com.arzabc.school.update.GitHubUpdate
 import com.arzabc.school.update.RemoteRelease
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private object Routes {
     const val Diary = "diary"
+    const val Now = "now"
     const val Tasks = "tasks"
     const val Grades = "grades"
     const val Profile = "profile"
@@ -153,11 +148,6 @@ fun SchoolApp(
     var editor by remember { mutableStateOf<Editor?>(null) }
     var launchUpdate by remember { mutableStateOf<RemoteRelease?>(null) }
     var lastDiaryTapAt by remember { mutableLongStateOf(0L) }
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val menuScope = rememberCoroutineScope()
-    val openMenu: () -> Unit = { menuScope.launch { drawerState.open() } }
-    val closeMenu: () -> Unit = { menuScope.launch { drawerState.close() } }
-    val drawerShowing = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open
     val openTasks = remember(ui.homework) { ui.homework.count { !it.isDone } }
 
     LaunchedEffect(Unit) {
@@ -216,10 +206,8 @@ fun SchoolApp(
         return SchoolCatalog.nextFreePeriod(used)
     }
 
-    BackHandler(enabled = drawerShowing || (route != null && route != Routes.Diary)) {
-        if (drawerShowing) {
-            closeMenu()
-        } else if (route != Routes.Diary) {
+    BackHandler(enabled = route != null && route != Routes.Diary) {
+        if (route != Routes.Diary) {
             go(Routes.Diary)
         }
     }
@@ -228,53 +216,7 @@ fun SchoolApp(
         if (glass) {
             GlassWallpaper(dark = LocalGlassTokens.current.darkChrome)
         }
-        ModalNavigationDrawer(
-            drawerState = drawerState,
-            gesturesEnabled = drawerShowing,
-            drawerContent = {
-                AppDrawer(
-                    appearance = appearance,
-                    onStyle = onStyle,
-                    onBrightness = onBrightness,
-                    onSeed = onSeed,
-                    language = language,
-                    onLanguage = { next ->
-                        onLanguage(next)
-                        closeMenu()
-                    },
-                    schoolDays = ui.schoolDays,
-                    onSchoolDays = viewModel::setSchoolDays,
-                    onOpenBells = {
-                        closeMenu()
-                        editor = Editor.Bells()
-                    },
-                    onShareDay = {
-                        closeMenu()
-                        val send = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, viewModel.shareDayText())
-                        }
-                        context.startActivity(Intent.createChooser(send, shareDayTitle))
-                    },
-                    onShareWeek = {
-                        closeMenu()
-                        val send = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, viewModel.shareWeekText())
-                        }
-                        context.startActivity(Intent.createChooser(send, shareWeekTitle))
-                    },
-                    onImportSchedule = {
-                        closeMenu()
-                        editor = Editor.Import
-                    },
-                    onCheckUpdate = {
-                        closeMenu()
-                        editor = Editor.Update
-                    },
-                )
-            },
-        ) {
+        Box(Modifier.fillMaxSize()) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
@@ -290,6 +232,7 @@ fun SchoolApp(
                                 if (onDiary && now - lastDiaryTapAt < 500L) viewModel.goToToday()
                                 lastDiaryTapAt = now
                             },
+                            onNow = { go(Routes.Now) },
                             onTasks = { go(Routes.Tasks) },
                             onGrades = { go(Routes.Grades) },
                             onProfile = { go(Routes.Profile) },
@@ -338,6 +281,29 @@ fun SchoolApp(
                             onOpenProfile = { go(Routes.Profile) },
                             subjectIcons = ui.subjectIcons,
                             onSetSubjectIcon = viewModel::setSubjectIcon,
+                        )
+                    }
+                    composable(Routes.Now) {
+                        NowScreen(
+                            lessons = ui.lessons,
+                            homework = ui.homework,
+                            weekBells = ui.weekBells,
+                            schoolDays = ui.schoolDays,
+                            schoolYear = ui.schoolYear,
+                            subjectIcons = ui.subjectIcons,
+                            onOpenHomework = ::openHomework,
+                            onAddHomeworkForPeriod = { date, period ->
+                                val lesson = ui.lessons.find {
+                                    it.dayOfWeek == Dates.schoolDayOfWeek(date) && it.period == period
+                                }
+                                if (lesson != null) {
+                                    openHomeworkFor(lesson, date)
+                                }
+                            },
+                            onEditSchoolYear = { editor = Editor.Year },
+                            onOpenDiary = { go(Routes.Diary) },
+                            onOpenTasks = { go(Routes.Tasks) },
+                            onOpenProfile = { go(Routes.Profile) },
                         )
                     }
                     composable(Routes.Tasks) {
@@ -418,6 +384,7 @@ fun SchoolApp(
                             if (onDiary && now - lastDiaryTapAt < 500L) viewModel.goToToday()
                             lastDiaryTapAt = now
                         },
+                        onNow = { go(Routes.Now) },
                         onTasks = { go(Routes.Tasks) },
                         onGrades = { go(Routes.Grades) },
                         onProfile = { go(Routes.Profile) },
@@ -552,6 +519,7 @@ private fun MaterialNavBar(
     route: String?,
     openTasks: Int,
     onDiary: () -> Unit,
+    onNow: () -> Unit,
     onTasks: () -> Unit,
     onGrades: () -> Unit,
     onProfile: () -> Unit,
@@ -564,6 +532,12 @@ private fun MaterialNavBar(
             onClick = onDiary,
             icon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null) },
             label = { Text(stringResource(R.string.nav_diary)) },
+        )
+        NavigationBarItem(
+            selected = route == Routes.Now,
+            onClick = onNow,
+            icon = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
+            label = { Text(stringResource(R.string.nav_now)) },
         )
         NavigationBarItem(
             selected = route == Routes.Tasks,
@@ -597,6 +571,7 @@ private fun GlassTabBar(
     route: String?,
     openTasks: Int,
     onDiary: () -> Unit,
+    onNow: () -> Unit,
     onTasks: () -> Unit,
     onGrades: () -> Unit,
     onProfile: () -> Unit,
@@ -604,23 +579,26 @@ private fun GlassTabBar(
     val tokens = LocalGlassTokens.current
     Row(
         Modifier
-            .glassSurface(tokens, 36.dp)
-            .padding(5.dp),
+            .padding(horizontal = 12.dp)
+            .glassSurface(tokens, 32.dp)
+            .padding(horizontal = 6.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        GlassTab(Icons.AutoMirrored.Outlined.MenuBook, stringResource(R.string.nav_diary), route == Routes.Diary, onDiary)
+        GlassTab(Icons.AutoMirrored.Outlined.MenuBook, stringResource(R.string.nav_diary), route == Routes.Diary, onDiary, Modifier.weight(1f))
+        GlassTab(Icons.Outlined.Schedule, stringResource(R.string.nav_now), route == Routes.Now, onNow, Modifier.weight(1f))
         GlassTab(
             Icons.Outlined.CheckCircle,
             stringResource(R.string.nav_tasks),
             route == Routes.Tasks,
             onTasks,
+            Modifier.weight(1f),
             badge = openTasks,
         )
         if (FeatureFlags.GRADES_UI_ENABLED) {
-            GlassTab(Icons.Outlined.Star, stringResource(R.string.nav_grades), route == Routes.Grades, onGrades)
+            GlassTab(Icons.Outlined.Star, stringResource(R.string.nav_grades), route == Routes.Grades, onGrades, Modifier.weight(1f))
         }
-        GlassTab(Icons.Outlined.Person, stringResource(R.string.nav_profile), route == Routes.Profile, onProfile)
+        GlassTab(Icons.Outlined.Person, stringResource(R.string.nav_profile), route == Routes.Profile, onProfile, Modifier.weight(1f))
     }
 }
 
@@ -630,12 +608,18 @@ private fun GlassTab(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     badge: Int = 0,
 ) {
     val tokens = LocalGlassTokens.current
-    val shape = RoundedCornerShape(28.dp)
-    Row(
-        Modifier
+    val shape = RoundedCornerShape(24.dp)
+    val contentColor = if (selected) {
+        if (tokens.darkChrome) Color.White else Color(0xFF111111)
+    } else {
+        tokens.textSecondary
+    }
+    Column(
+        modifier
             .clip(shape)
             .then(
                 if (selected) {
@@ -650,28 +634,32 @@ private fun GlassTab(
                 },
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 6.dp, vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = if (selected) tokens.text else tokens.textSecondary, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(
-            label,
-            color = if (selected) tokens.text else tokens.textSecondary,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        if (badge > 0) {
-            Box(
-                Modifier
-                    .padding(start = 6.dp)
-                    .size(18.dp)
-                    .background(tokens.accent, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(badge.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            }
+        BadgedBox(
+            badge = {
+                if (badge > 0) {
+                    Badge(
+                        containerColor = tokens.accent,
+                        contentColor = Color.White,
+                    ) {
+                        Text(badge.toString(), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            },
+        ) {
+            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(20.dp))
         }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            color = contentColor,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+        )
     }
 }
 
